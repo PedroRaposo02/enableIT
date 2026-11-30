@@ -32,3 +32,13 @@ BD_PORTA = int(ler_variavel("BD_PORTA", "5432"))
 BD_NOME = ler_variavel("BD_NOME", "enableit")
 BD_UTILIZADOR = ler_variavel("BD_UTILIZADOR", "enableit")
 BD_PALAVRA_PASSE = ler_variavel("BD_PALAVRA_PASSE", "")
+
+# Sessão: segredo para assinar o JWT e se o cookie leva Secure (só em HTTPS, no servidor).
+JWT_SEGREDO = ler_variavel("JWT_SEGREDO")
+COOKIE_SECURE = ler_variavel("COOKIE_SECURE", "false").lower() == "true"
+
+# RNG07: domínio do email da empresa.
+EMPRESA_DOMINIO = ler_variavel("EMPRESA_DOMINIO", "empresa.pt")
+
+# RNG06: limite de chaves ativas por colaborador.
+MAX_CHAVES_ATIVAS = int(ler_variavel("MAX_CHAVES_ATIVAS", "3"))

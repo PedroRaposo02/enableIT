@@ -1,4 +1,4 @@
-/* Estilos globais (camada de apresentação): tipo de letra, cinzentos e a cor de destaque.
+/* Estilos globais (camada de apresentação): cores, tabelas, botões, avisos e cabeçalho.
    Cada página tem o seu próprio ficheiro CSS. */
 :root {
   --cor-destaque: #1f6feb;
@@ -21,5 +21,113 @@ body {
 }
 
 h1 {
+  font-size: 1.5rem;
+}
+
+input,
+textarea {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--cinzento-borda);
+  border-radius: 4px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--cor-destaque);
+  border-radius: 4px;
+  background: var(--cor-destaque);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: var(--cinzento-borda);
+  background: var(--cinzento-borda);
+  color: #6b717c;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: 2px;
+}
+
+/* Tabelas: rolam na horizontal em ecrãs pequenos, sem partir a página. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  display: block;
+  overflow-x: auto;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--cinzento-borda);
+}
+
+.aviso {
+  padding: 12px 16px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+.aviso p {
+  margin: 4px 0;
+}
+
+.aviso-sucesso {
+  background: #e9f6ec;
+  border-color: #8fd19e;
+}
+
+.aviso-erro,
+.erro {
+  color: #a40e26;
+}
+
+.aviso-erro {
+  background: #fdecee;
+  border-color: #f1a7b1;
+}
+
+/* Cabeçalho fixo no topo. */
+.cabecalho {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--cinzento-borda);
+}
+
+.cabecalho-marca {
+  font-weight: 700;
   color: var(--cor-destaque);
+}
+
+.cabecalho-menu {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+}
+
+.cabecalho-menu a {
+  color: var(--cinzento-texto);
+  text-decoration: none;
+}
+
+.cabecalho-menu a.active {
+  color: var(--cor-destaque);
+  font-weight: 600;
 }

@@ -1,16 +1,46 @@
 // Componente raiz da aplicação (camada de apresentação).
-// Por agora só mostra o nome da aplicação.
+// Sem sessão, mostra só o ecrã Entrar. Com sessão, mostra o cabeçalho e as páginas.
+// As permissões verificam-se sempre no backend; aqui só se escolhe o que mostrar.
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { definirAoPerderSessao, obterEu, type Utilizador } from './api.ts'
+import Cabecalho from './componentes/Cabecalho.tsx'
+import Entrar from './paginas/Entrar.tsx'
+import MinhasChaves from './paginas/MinhasChaves.tsx'
+import PedirChave from './paginas/PedirChave.tsx'
 
 /**
- * Página inicial provisória do enableIT.
- * @returns O título da aplicação e uma frase sobre o que faz.
+ * Aplicação enableIT: controla a sessão e as rotas.
+ * @returns O ecrã Entrar (sem sessão) ou as páginas da aplicação.
  */
 function App() {
+  const [utilizador, setUtilizador] = useState<Utilizador | null>(null)
+  const [aVerificar, setAVerificar] = useState(true)
+
+  // Ao abrir a aplicação, pergunta à API se já há uma sessão aberta (cookie).
+  useEffect(() => {
+    definirAoPerderSessao(() => setUtilizador(null))
+    obterEu()
+      .then(setUtilizador)
+      .catch(() => setUtilizador(null))
+      .finally(() => setAVerificar(false))
+  }, [])
+
+  if (aVerificar) return null
+  if (!utilizador) return <Entrar aoEntrar={setUtilizador} />
+
   return (
-    <main className="pagina">
-      <h1>enableIT</h1>
-      <p>Gestão de chaves de licenças de software.</p>
-    </main>
+    <BrowserRouter>
+      <Cabecalho utilizador={utilizador} aoSair={() => setUtilizador(null)} />
+      <main className="pagina">
+        <Routes>
+          <Route path="/pedir" element={<PedirChave />} />
+          <Route path="/chaves" element={<MinhasChaves />} />
+          {/* Qualquer outro caminho leva à página inicial: «As minhas chaves». */}
+          <Route path="*" element={<Navigate to="/chaves" replace />} />
+        </Routes>
+      </main>
+    </BrowserRouter>
   )
 }
 

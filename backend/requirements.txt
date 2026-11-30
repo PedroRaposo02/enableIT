@@ -3,6 +3,9 @@ fastapi==0.165.0
 uvicorn==0.55.0
 pydantic==2.14.4
 psycopg[binary]==3.3.9
+# Autenticação: hash das palavras-passe e token da sessão.
+bcrypt==5.0.0
+PyJWT==2.15.1
 
 # Testes (pytest). O httpx2 é preciso para o TestClient do FastAPI chamar a API nos testes
 # (a versão antiga, httpx, já está marcada como obsoleta pelo Starlette).

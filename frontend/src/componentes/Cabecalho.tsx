@@ -1,0 +1,39 @@
+// Cabeçalho fixo (camada de apresentação): menu, nome e perfil do utilizador e «Sair».
+import { NavLink } from 'react-router'
+import { sair, type Utilizador } from '../api.ts'
+
+type Props = {
+  utilizador: Utilizador
+  aoSair: () => void
+}
+
+/**
+ * Cabeçalho que aparece em todas as páginas depois de entrar.
+ * @param utilizador - quem tem a sessão aberta.
+ * @param aoSair - chamado depois de a sessão ser fechada.
+ */
+function Cabecalho({ utilizador, aoSair }: Props) {
+  async function carregarEmSair() {
+    // Mesmo que o pedido falhe, o utilizador sai do ecrã.
+    await sair().catch(() => {})
+    aoSair()
+  }
+
+  return (
+    <header className="cabecalho">
+      <span className="cabecalho-marca">enableIT</span>
+      <nav className="cabecalho-menu">
+        <NavLink to="/chaves">As minhas chaves</NavLink>
+        <NavLink to="/pedir">Pedir chave</NavLink>
+      </nav>
+      <span className="cabecalho-utilizador">
+        {utilizador.nome} · {utilizador.perfil}
+      </span>
+      <button type="button" onClick={carregarEmSair}>
+        Sair
+      </button>
+    </header>
+  )
+}
+
+export default Cabecalho

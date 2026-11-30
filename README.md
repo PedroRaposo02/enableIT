@@ -1,0 +1,98 @@
+# enableIT
+
+O enableIT é uma pequena aplicação interna para gerir chaves de licenças de software. A ideia é simples: um colaborador entra com o email da empresa, escolhe o programa de que precisa e recebe logo o código da chave, se as regras o permitirem. Do outro lado, o administrador vê quem tem que chaves, consulta o histórico e pode revogar uma chave quando é preciso.
+
+É o projeto do Grupo 2 da Academia Natixis, no módulo DEVPROJ SUP, e continua o trabalho que fizemos no CVDA. Somos a Inês Rodrigues, a Inês Silva, o João Costa e o Pedro Raposo.
+
+Se quiser perceber o projeto com calma (porque é que está feito assim, que regras segue e o que simplificámos em relação ao CVDA), leia o [**Sobre o projeto**](docs/sobre-o-projeto.md). Este README serve para pôr a aplicação a correr.
+
+## O que já funciona
+
+- Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
+- Ver o software disponível e quantas chaves livres há de cada um.
+- Pedir uma chave e receber o código, com um botão para o copiar.
+- Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves ativas, já ter uma chave do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
+- Ver «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
+
+A parte do administrador (consultar utilizadores, software, chaves e registos de atividade, e revogar chaves) é a próxima fase.
+
+## Como pôr a correr
+
+É preciso ter o Docker com o Docker Compose.
+
+```sh
+cp .env.example .env
+# abra o .env e troque a POSTGRES_PASSWORD e o JWT_SEGREDO por valores seus
+
+docker compose -f compose.yaml -f compose.dev.yaml up --build
+```
+
+Depois de arrancar:
+
+- a aplicação fica em http://localhost:8080
+- a documentação da API fica em http://localhost:8080/api/docs
+
+Na primeira vez, a base de dados é criada já com dados de teste. Para voltar ao início (por exemplo, antes de uma demonstração), apague o volume e arranque outra vez:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml down -v
+docker compose -f compose.yaml -f compose.dev.yaml up --build
+```
+
+## Utilizadores de teste
+
+Todos usam a palavra-passe **`Demo1234!`**.
+
+| Quem | Email | Perfil | Para que serve na demonstração |
+|---|---|---|---|
+| Ana Silva | ana.silva@empresa.pt | Colaborador | Começa com 2 chaves (Power BI e Acrobat) e chega ao limite |
+| Bruno Lopes | bruno.lopes@empresa.pt | Colaborador | Tem uma das chaves do SAP GUI |
+| Carla Mendes | carla.mendes@empresa.pt | Colaborador | Pede o SAP GUI e fica sem chave, porque já não há livres |
+| Diogo Ferreira | diogo.ferreira@empresa.pt | Colaborador | Tem uma chave do Visual Studio |
+| Marta Pinto | marta.pinto@empresa.pt | Administrador | Revoga chaves (na próxima fase) |
+
+Há mais alguns utilizadores (os responsáveis das equipas, a diretora e um técnico). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
+
+## Testes
+
+```sh
+# Backend: corre dentro do contentor, numa base de dados só para testes
+docker compose -f compose.yaml -f compose.dev.yaml run --rm backend pytest -v
+
+# Frontend: precisa do Node 24
+cd frontend
+npm install
+npm test
+```
+
+Os testes do backend nunca mexem nos dados da aplicação: usam uma base à parte (`enableit_test`), que é apagada e criada outra vez antes de cada teste. O que cada teste cobre e os problemas que fomos encontrando estão em [docs/testes.md](docs/testes.md).
+
+## Como está organizado
+
+```
+frontend/   o que o utilizador vê (React + TypeScript), servido por um nginx
+backend/    a API (Python + FastAPI), onde vivem as regras de negócio
+db/         os scripts SQL que criam a base de dados e os dados de teste
+e2e/        o teste de ponta a ponta da demonstração (ainda por fazer)
+docs/       documentação: o projeto, o modelo de dados e os testes
+```
+
+## No servidor
+
+No servidor, a aplicação corre atrás de um proxy e nenhum serviço abre portas para fora:
+
+```sh
+docker compose -f compose.yaml -f compose.server.yaml up -d --build
+```
+
+Só o contentor do frontend (`enableit-frontend`, porta 80) fica ligado à rede do proxy. A API e a base de dados ficam numa rede interna, sem acesso à internet.
+
+## Documentação
+
+- [Sobre o projeto](docs/sobre-o-projeto.md): o problema, o que a aplicação faz, as regras e as decisões que tomámos
+- [Modelo de dados](docs/modelo-dados.md): as tabelas e o diagrama
+- [Testes](docs/testes.md): como testamos e o que correu mal pelo caminho
+
+## Licença
+
+MIT (ver [LICENSE](LICENSE)).

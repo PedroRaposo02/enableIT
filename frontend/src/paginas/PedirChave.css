@@ -1,0 +1,12 @@
+/* Estilos da página «Pedir chave» (camada de apresentação). */
+#justificacao {
+  display: block;
+  width: 100%;
+  margin: 4px 0 16px;
+  box-sizing: border-box;
+}
+
+.codigo-chave code {
+  font-size: 1.2rem;
+  margin-right: 8px;
+}
