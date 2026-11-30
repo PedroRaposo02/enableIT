@@ -25,6 +25,7 @@ h1 {
 }
 
 input,
+select,
 textarea {
   font: inherit;
   padding: 8px;
@@ -40,6 +41,12 @@ button {
   background: var(--cor-destaque);
   color: #fff;
   cursor: pointer;
+}
+
+/* Botão menos importante ao lado do principal (Rejeitar, Cancelar). */
+.botao-secundario {
+  background: #fff;
+  color: var(--cor-destaque);
 }
 
 button:disabled {
@@ -130,4 +137,12 @@ td {
 .cabecalho-menu a.active {
   color: var(--cor-destaque);
   font-weight: 600;
+}
+
+/* Formulário de motivo (rejeitar e revogar), numa linha da tabela. */
+.formulario-motivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }

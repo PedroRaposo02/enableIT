@@ -164,3 +164,97 @@ export function rejeitarPedido(idPedido: number, idMotivo: string, comentario: s
     body: JSON.stringify({ id_motivo_recusa: idMotivo, comentario: comentario.trim() || null }),
   })
 }
+
+// --- Administração (só administradores; o backend responde 403 aos outros) ---
+
+export type UtilizadorAdmin = {
+  id_utilizador: string
+  nome: string
+  email: string
+  departamento: string
+  perfil: string
+  responsavel: string | null
+  chaves_ativas: number
+}
+
+export type SoftwareAdmin = {
+  id_software: string
+  nome: string
+  fabricante: string
+  versao: string | null
+  requer_licenca: boolean
+  disponivel: boolean
+  total: number
+  livres: number
+  em_uso: number
+  expiradas: number
+}
+
+export type Licenca = {
+  id_licenca: string
+  software: string
+  codigo: string
+  estado: string
+  data_fim_validade: string
+  em_uso_por: string | null
+  id_pedido: number | null
+}
+
+export type Registo = {
+  timestamp: string
+  id_pedido: number
+  colaborador: string
+  software: string
+  id_licenca: string | null
+  estado: string
+  motivo: string | null
+  comentario: string | null
+  autor: string
+}
+
+export type FiltrosRegistos = {
+  id_utilizador: string
+  id_software: string
+  estado: string
+  desde: string
+  ate: string
+}
+
+export type PaginaRegistos = { registos: Registo[]; total: number; pagina: number; por_pagina: number }
+
+/** UC09: todos os utilizadores. */
+export function listarUtilizadoresAdmin() {
+  return pedido<UtilizadorAdmin[]>('/admin/utilizadores')
+}
+
+/** UC10: todo o software com os totais de chaves. */
+export function listarSoftwareAdmin() {
+  return pedido<SoftwareAdmin[]>('/admin/software')
+}
+
+/** UC10: todas as chaves, com «em uso por». */
+export function listarLicencas() {
+  return pedido<Licenca[]>('/admin/licencas')
+}
+
+/** RNG08: motivos de revogação. */
+export function listarMotivosRevogacao() {
+  return pedido<Motivo[]>('/admin/motivos?categoria=' + encodeURIComponent('Revogação'))
+}
+
+/** UC08: registos de atividade com filtros (os vazios não filtram) e página. */
+export function listarRegistos(filtros: FiltrosRegistos, pagina: number) {
+  const parametros = new URLSearchParams({ pagina: String(pagina) })
+  for (const [nome, valor] of Object.entries(filtros)) {
+    if (valor) parametros.set(nome, valor)
+  }
+  return pedido<PaginaRegistos>('/admin/registos?' + parametros.toString())
+}
+
+/** UC11: revoga a chave do pedido, com um motivo de revogação. */
+export function revogarChave(idPedido: number, idMotivo: string, comentario: string) {
+  return pedido<{ id_pedido: number; estado: string }>(`/admin/pedidos/${idPedido}/revogar`, {
+    method: 'POST',
+    body: JSON.stringify({ id_motivo_recusa: idMotivo, comentario: comentario.trim() || null }),
+  })
+}

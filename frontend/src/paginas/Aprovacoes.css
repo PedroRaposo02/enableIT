@@ -10,28 +10,3 @@
   display: flex;
   gap: 8px;
 }
-
-.rejeicao {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.rejeicao-botoes {
-  display: flex;
-  gap: 8px;
-}
-
-select {
-  font: inherit;
-  padding: 8px;
-  border: 1px solid var(--cinzento-borda);
-  border-radius: 4px;
-}
-
-/* Botão menos importante ao lado do principal (Rejeitar, Cancelar). */
-.botao-secundario {
-  background: #fff;
-  color: var(--cor-destaque);
-}

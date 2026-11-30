@@ -198,7 +198,7 @@ def obter_pedido_atual(ligacao, id_pedido: int) -> dict | None:
     """Estado atual de um pedido (a sua linha mais recente), ou None se não existir."""
     return _uma(
         ligacao,
-        "SELECT id_pedido, id_colaborador, id_responsavel, id_software, tipo, estado "
+        "SELECT id_pedido, id_colaborador, id_responsavel, id_software, id_licenca, tipo, estado "
         "FROM v_pedido_atual WHERE id_pedido = %s",
         (id_pedido,),
     )
@@ -285,4 +285,106 @@ def listar_historico(ligacao, id_pedido: int) -> list[dict]:
         ORDER BY f.timestamp, f.id_registo
         """,
         (id_pedido,),
+    )
+
+
+# --- Administração (UC08, UC09, UC10) ---
+
+
+def listar_utilizadores(ligacao) -> list[dict]:
+    """UC09: todos os utilizadores, com o nome do responsável e o n.º de chaves ativas."""
+    return _todas(
+        ligacao,
+        """
+        SELECT u.id_utilizador, u.nome, u.email, u.departamento, u.perfil, r.nome AS responsavel,
+               (SELECT count(*) FROM v_pedido_atual p
+                WHERE p.id_colaborador = u.id_utilizador
+                  AND p.estado = 'Concluído' AND p.id_licenca IS NOT NULL) AS chaves_ativas
+        FROM dim_utilizador u
+        LEFT JOIN dim_utilizador r ON r.id_utilizador = u.id_responsavel
+        ORDER BY u.nome
+        """,
+    )
+
+
+def listar_licencas(ligacao) -> list[dict]:
+    """UC10: todas as chaves, com o software e quem a está a usar (ou None se estiver livre).
+
+    `id_pedido` é o pedido que tem a chave; é o que se revoga (UC11).
+    """
+    return _todas(
+        ligacao,
+        """
+        SELECT l.id_licenca, s.nome AS software, l.codigo, l.estado, l.data_fim_validade,
+               c.nome AS em_uso_por, p.id_pedido
+        FROM dim_licenca l
+        JOIN dim_software s ON s.id_software = l.id_software
+        LEFT JOIN v_pedido_atual p ON p.id_licenca = l.id_licenca AND p.estado = 'Concluído'
+        LEFT JOIN dim_utilizador c ON c.id_utilizador = p.id_colaborador
+        ORDER BY l.id_licenca
+        """,
+    )
+
+
+def listar_software_com_totais(ligacao) -> list[dict]:
+    """UC10: todo o software, com o total de chaves, as livres, as em uso e as expiradas.
+
+    Expirada = estado «Expirada» ou fora da validade. Livre = não expirada e sem ninguém a usá-la.
+    """
+    return _todas(
+        ligacao,
+        """
+        SELECT s.id_software, s.nome, s.fabricante, s.versao, s.requer_licenca, s.disponivel,
+               count(l.id_licenca) AS total,
+               count(l.id_licenca) FILTER (WHERE NOT expirada AND em_uso IS NULL) AS livres,
+               count(l.id_licenca) FILTER (WHERE em_uso IS NOT NULL) AS em_uso,
+               count(l.id_licenca) FILTER (WHERE expirada) AS expiradas
+        FROM dim_software s
+        LEFT JOIN (
+            SELECT l.id_licenca, l.id_software,
+                   (l.estado = 'Expirada' OR l.data_fim_validade < current_date) AS expirada,
+                   p.id_pedido AS em_uso
+            FROM dim_licenca l
+            LEFT JOIN v_pedido_atual p ON p.id_licenca = l.id_licenca AND p.estado = 'Concluído'
+        ) l ON l.id_software = s.id_software
+        GROUP BY s.id_software
+        ORDER BY s.nome
+        """,
+    )
+
+
+REGISTOS_POR_PAGINA = 50
+
+
+def listar_registos(ligacao, filtros: dict, pagina: int) -> list[dict]:
+    """UC08: linhas da fact_pedido, das mais recentes para as mais antigas, 50 por página.
+
+    Args:
+        filtros: id_utilizador (o colaborador), id_software, estado, desde e ate (datas).
+            Um filtro a None não filtra nada.
+        pagina: número da página, a começar em 1.
+
+    Returns:
+        As linhas da página. Cada uma traz também `total`: quantas linhas há com estes filtros.
+    """
+    return _todas(
+        ligacao,
+        """
+        SELECT f.timestamp, f.id_pedido, c.nome AS colaborador, s.nome AS software, f.id_licenca,
+               f.estado, m.motivo, f.comentario, a.nome AS autor,
+               count(*) OVER () AS total
+        FROM fact_pedido f
+        JOIN dim_utilizador c ON c.id_utilizador = f.id_colaborador
+        JOIN dim_utilizador a ON a.id_utilizador = f.id_autor
+        JOIN dim_software s ON s.id_software = f.id_software
+        LEFT JOIN dim_motivo_recusa m ON m.id_motivo_recusa = f.id_motivo_recusa
+        WHERE (%(id_utilizador)s::varchar IS NULL OR f.id_colaborador = %(id_utilizador)s)
+          AND (%(id_software)s::varchar IS NULL OR f.id_software = %(id_software)s)
+          AND (%(estado)s::varchar IS NULL OR f.estado = %(estado)s)
+          AND (%(desde)s::date IS NULL OR f.data >= %(desde)s)
+          AND (%(ate)s::date IS NULL OR f.data <= %(ate)s)
+        ORDER BY f.timestamp DESC, f.id_registo DESC
+        LIMIT %(limite)s OFFSET %(inicio)s
+        """,
+        {**filtros, "limite": REGISTOS_POR_PAGINA, "inicio": (pagina - 1) * REGISTOS_POR_PAGINA},
     )

@@ -13,7 +13,9 @@ from app.regras import (
     escolher_licenca_livre,
     pode_decidir_pedido,
     precisa_de_aprovacao,
+    verificar_chave_revogavel,
     verificar_motivo_de_rejeicao,
+    verificar_motivo_de_revogacao,
     verificar_nao_e_o_proprio_pedido,
     verificar_pedido_pendente,
     verificar_email_da_empresa,
@@ -192,3 +194,26 @@ def test_rng03_recusa_motivo_inexistente_automatico_ou_de_revogacao(motivo):
     with pytest.raises(RegraVioladaErro) as erro:
         verificar_motivo_de_rejeicao(motivo)
     assert erro.value.codigo_regra == "RNG03"
+
+
+# --- RNG08: revogar uma chave ---
+
+
+def test_rng08_so_se_revoga_uma_chave_ativa():
+    verificar_chave_revogavel({"estado": "Concluído", "id_licenca": "L0020"})
+    for pedido in [
+        {"estado": "Revogado", "id_licenca": None},
+        {"estado": "Pendente de aprovação", "id_licenca": None},
+        {"estado": "Rejeitado", "id_licenca": None},
+    ]:
+        with pytest.raises(RegraVioladaErro) as erro:
+            verificar_chave_revogavel(pedido)
+        assert erro.value.codigo_regra == "RNG08"
+
+
+def test_rng08_motivo_tem_de_ser_da_categoria_revogacao():
+    verificar_motivo_de_revogacao({"categoria": "Revogação"})
+    for motivo in [None, {"categoria": "Sem justificação"}, {"categoria": "Regra automática"}]:
+        with pytest.raises(RegraVioladaErro) as erro:
+            verificar_motivo_de_revogacao(motivo)
+        assert erro.value.codigo_regra == "RNG08"

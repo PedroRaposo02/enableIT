@@ -1,0 +1,161 @@
+"""Testes da administração via API (UC08, UC09, UC10, UC11, RNG08, RNF02)."""
+
+import pytest
+
+from tests.test_api_pedidos import sessao_de
+
+ROTAS_DE_ADMIN = [
+    "/api/admin/utilizadores",
+    "/api/admin/software",
+    "/api/admin/licencas",
+    "/api/admin/registos",
+    "/api/admin/motivos?categoria=Revogação",
+]
+
+
+def marta():
+    return sessao_de("marta.pinto@empresa.pt")
+
+
+def revogar(cliente, id_pedido: int, id_motivo: str = "M11", comentario: str | None = None):
+    return cliente.post(
+        f"/api/admin/pedidos/{id_pedido}/revogar",
+        json={"id_motivo_recusa": id_motivo, "comentario": comentario},
+    )
+
+
+# --- RNF02: só administradores ---
+
+
+@pytest.mark.parametrize("rota", ROTAS_DE_ADMIN)
+def test_rnf02_colaborador_e_tecnico_recebem_403_nas_rotas_de_admin(bd_teste, rota):
+    assert sessao_de("ana.silva@empresa.pt").get(rota).status_code == 403
+    assert sessao_de("pedro.santos@empresa.pt").get(rota).status_code == 403
+
+
+def test_rnf02_colaborador_nao_revoga(bd_teste):
+    assert revogar(sessao_de("rui.costa@empresa.pt"), 1027).status_code == 403
+
+
+# --- UC09 e UC10: consultas ---
+
+
+def test_uc09_utilizadores_com_responsavel_e_chaves_ativas(bd_teste):
+    por_email = {u["email"]: u for u in marta().get("/api/admin/utilizadores").json()}
+    assert len(por_email) == 9
+    ana = por_email["ana.silva@empresa.pt"]
+    assert (ana["nome"], ana["departamento"], ana["perfil"], ana["responsavel"], ana["chaves_ativas"]) == (
+        "Ana Silva", "Contabilidade", "Colaborador", "Rui Costa", 2,
+    )
+    assert por_email["helena.reis@empresa.pt"]["responsavel"] is None
+
+
+def test_uc10_software_com_os_totais_de_chaves(bd_teste):
+    por_id = {s["id_software"]: s for s in marta().get("/api/admin/software").json()}
+    assert len(por_id) == 7  # inclui o AutoCAD, que está indisponível
+    sap, acrobat = por_id["SW001"], por_id["SW002"]
+    assert (sap["total"], sap["livres"], sap["em_uso"], sap["expiradas"]) == (2, 0, 2, 0)
+    assert (acrobat["total"], acrobat["livres"], acrobat["em_uso"], acrobat["expiradas"]) == (3, 1, 1, 1)
+    assert por_id["SW007"]["disponivel"] is False
+
+
+def test_uc10_chaves_com_em_uso_por(bd_teste):
+    por_id = {l["id_licenca"]: l for l in marta().get("/api/admin/licencas").json()}
+    assert len(por_id) == 16
+    l0042 = por_id["L0042"]
+    assert (l0042["software"], l0042["em_uso_por"], l0042["id_pedido"]) == ("Power BI Pro", "Ana Silva", 1024)
+    assert (por_id["L0050"]["em_uso_por"], por_id["L0050"]["id_pedido"]) == (None, None)  # foi revogada
+    assert por_id["L0022"]["estado"] == "Expirada"
+
+
+def test_motivos_de_revogacao(bd_teste):
+    motivos = marta().get("/api/admin/motivos?categoria=Revogação").json()
+    assert [m["id_motivo_recusa"] for m in motivos] == ["M10", "M11", "M12", "M13"]
+
+
+# --- UC08: registos de atividade ---
+
+
+def test_uc08_registos_do_mais_recente_para_o_mais_antigo(bd_teste):
+    corpo = marta().get("/api/admin/registos").json()
+    assert (corpo["total"], corpo["pagina"], corpo["por_pagina"]) == (14, 1, 50)
+    primeiro = corpo["registos"][0]
+    assert (primeiro["id_pedido"], primeiro["estado"], primeiro["motivo"]) == (
+        1030, "Rejeitado", "Sem chaves disponíveis para este software",
+    )
+    assert (primeiro["colaborador"], primeiro["software"], primeiro["autor"]) == ("Carla Mendes", "SAP GUI", "Carla Mendes")
+    datas = [r["timestamp"] for r in corpo["registos"]]
+    assert datas == sorted(datas, reverse=True)
+
+
+@pytest.mark.parametrize(
+    ("filtro", "total"),
+    [
+        ("id_utilizador=U003", 4),  # Carla: 1029 (3 linhas) e 1030
+        ("id_software=SW001", 5),  # SAP: 1025, 1026 (2 linhas cada) e 1030
+        ("estado=Revogado", 1),
+        ("desde=2026-11-20", 2),  # a revogação do 1029 e a recusa do 1030
+        ("ate=2026-11-03", 2),  # as duas linhas do 1024
+        ("id_utilizador=U003&estado=Rejeitado", 1),
+    ],
+)
+def test_uc08_filtros_dos_registos(bd_teste, filtro, total):
+    corpo = marta().get(f"/api/admin/registos?{filtro}").json()
+    assert corpo["total"] == total
+    assert len(corpo["registos"]) == total
+
+
+def test_uc08_paginacao(bd_teste):
+    corpo = marta().get("/api/admin/registos?pagina=2").json()
+    assert (corpo["total"], corpo["pagina"], corpo["registos"]) == (14, 2, [])
+
+
+def test_uc08_data_invalida_da_400(bd_teste):
+    assert marta().get("/api/admin/registos?desde=ontem").status_code == 400
+
+
+# --- UC11: revogar chave ---
+
+
+def test_guiao_passo_6_marta_revoga_o_acrobat_da_ana(consultar):
+    resposta = revogar(marta(), 1027, "M11", "Já não usa o Acrobat.")
+    assert resposta.status_code == 200
+    assert resposta.json() == {"id_pedido": 1027, "estado": "Revogado"}
+    [linha] = consultar(
+        "SELECT id_licenca, id_motivo_recusa, id_autor, comentario, estado FROM v_pedido_atual WHERE id_pedido = 1027"
+    )
+    assert linha == (None, "M11", "U040", "Já não usa o Acrobat.", "Revogado")
+
+
+def test_rng08_revogar_liberta_a_licenca(bd_teste):
+    cliente = marta()
+    revogar(cliente, 1027)
+    por_id = {l["id_licenca"]: l for l in cliente.get("/api/admin/licencas").json()}
+    assert por_id["L0020"]["em_uso_por"] is None
+    acrobat = {s["id_software"]: s for s in cliente.get("/api/admin/software").json()}["SW002"]
+    assert acrobat["livres"] == 2
+    pedidos_da_ana = {p["id_pedido"]: p for p in sessao_de("ana.silva@empresa.pt").get("/api/pedidos/meus").json()}
+    assert (pedidos_da_ana[1027]["estado"], pedidos_da_ana[1027]["codigo"]) == ("Revogado", None)
+
+
+def test_rng08_nao_se_revoga_duas_vezes(bd_teste):
+    cliente = marta()
+    assert revogar(cliente, 1027).status_code == 200
+    resposta = revogar(cliente, 1027)
+    assert resposta.status_code == 409
+    assert resposta.json()["codigo_regra"] == "RNG08"
+
+
+def test_rng08_motivo_de_outra_categoria_e_recusado(bd_teste):
+    for motivo in ["M20", "M01", "M99"]:
+        resposta = revogar(marta(), 1027, motivo)
+        assert resposta.status_code == 409
+        assert resposta.json()["codigo_regra"] == "RNG08"
+
+
+def test_rng08_pedido_recusado_nao_tem_chave_para_revogar(bd_teste):
+    assert revogar(marta(), 1030).json()["codigo_regra"] == "RNG08"
+
+
+def test_revogar_pedido_que_nao_existe_da_404(bd_teste):
+    assert revogar(marta(), 9999).status_code == 404

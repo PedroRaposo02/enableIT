@@ -24,12 +24,16 @@ As regras de negócio foram escritas com os testes primeiro: o teste a falhar, d
 | `backend/tests/test_api_auth.py` | Entrar (UC01): login certo com cookie seguro, palavra-passe errada e email desconhecido com a mesma mensagem genérica, email de outro domínio (RNG07), campos em falta, rota protegida sem sessão (401), cookie falsificado, sair, e colaborador numa rota de administrador (403) |
 | `backend/tests/test_api_pedidos.py` | Pedir chave (UC02) com os passos 2, 3, 8 e 9 da demonstração: o pedido fica à espera do responsável, os pendentes contam para o limite, quem está no topo recebe logo, cada recusa fica gravada com o motivo certo. Também justificação vazia, software inexistente, a Ana a pedir duas chaves ao mesmo tempo quando só lhe falta uma, a lista de software, «As minhas chaves» e o histórico (só para o dono ou o administrador) |
 | `backend/tests/test_api_aprovacoes.py` | Aprovar e rejeitar (UC04) com os passos 5 e 7: o responsável vê e aprova, o técnico aprova em substituição, o filtro «Todos os pendentes» só para técnicos e administradores, outro colaborador não decide (403), ninguém decide o próprio pedido (RNG02), um pedido decidido não se decide outra vez (RNG01), a rejeição exige um motivo de rejeição (RNG03), e um pedido aprovado sem chaves livres fica rejeitado. E dois testes de concorrência: 6 aprovações ao mesmo tempo para 4 chaves livres, e dois aprovadores a decidir o mesmo pedido ao mesmo tempo |
+| `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): colaboradores e técnicos recebem 403 em todas as rotas de admin; utilizadores com o responsável e as chaves ativas; software com os totais (livres, em uso, expiradas); chaves com «em uso por»; registos ordenados, com cada filtro e com paginação; revogar (passo 6) liberta a chave, não se revoga duas vezes, e só com um motivo de revogação |
+| `backend/tests/test_guiao.py` | O guião de demonstração completo, os 9 passos seguidos, via API |
 | `backend/tests/test_bd.py` | A base de dados: contagens dos dados de teste, calendário em português, palavras-passe em hash, a vista do estado atual, chaves livres, chaves estrangeiras, valores permitidos, e que a base recusa alterar ou apagar o histórico (RNF03) |
 | `backend/tests/test_api_saude.py` | A rota de saúde responde «ok», ou 503 quando a base de dados não responde |
 | `frontend/src/App.test.tsx` | O ecrã Entrar: aparece sem sessão, recusa um email sem `@` sem chamar a API e mostra a mensagem do RNG07. E os rótulos dos estados («Ativa», «Revogada», «Recusado») |
 | `frontend/src/paginas/PedirChave.test.tsx` | A página Pedir chave: diz que o pedido fica à espera do responsável, mostra o código com o botão Copiar (no topo da hierarquia), mostra a mensagem quando o pedido é recusado, não pede sem justificação e desativa o botão quando não há chaves ou o programa não precisa de chave |
 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
+
+| `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API |
 
 ## Resultados
 
@@ -39,8 +43,10 @@ As regras de negócio foram escritas com os testes primeiro: o teste a falhar, d
 | 2026-11-30 | Frontend (Vitest) | 8 de 8 a passar |
 | 2026-11-30 | Backend (pytest), com a aprovação | 106 de 106 a passar (os de concorrência, 10 vezes seguidas) |
 | 2026-11-30 | Frontend (Vitest), com a aprovação | 13 de 13 a passar |
+| 2026-11-30 | Backend (pytest), com a administração | 134 de 134 a passar |
+| 2026-11-30 | Frontend (Vitest), com a administração | 15 de 15 a passar |
 
-Além dos testes automáticos, corremos à mão os passos 1 a 4 da demonstração através do nginx, com a base de dados acabada de criar. A Ana recebeu o código do Visual Studio, foi recusada no PyCharm por limite e o login com `ana@gmail.com` foi recusado.
+Além dos testes automáticos, corremos os 9 passos da demonstração através do nginx (como o browser faz), com a base de dados acabada de criar, e deram todos o resultado esperado. Falta correr o mesmo percurso no browser, com o teste E2E.
 
 ## Problemas que encontrámos
 

@@ -14,8 +14,8 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 - Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves (contando as que estão à espera), já ter uma chave ou um pedido do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
 - Aprovar ou rejeitar pedidos na página «Aprovações». Quem aprova é o responsável do colaborador. Técnicos e administradores podem decidir qualquer pedido pendente, em substituição, com o filtro «Todos os pendentes».
 - Ver «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
-
-A parte do administrador (consultar utilizadores, software, chaves e registos de atividade, e revogar chaves) é a próxima fase.
+- Na «Administração» (só administradores): consultar os utilizadores, o software com os totais de chaves, todas as chaves com quem as está a usar, e os registos de atividade, com filtros por pessoa, programa, estado e datas.
+- Revogar uma chave, com um motivo. A chave fica logo livre para outra pessoa.
 
 ## Como pôr a correr
 
@@ -51,7 +51,7 @@ Todos usam a palavra-passe **`Demo1234!`**.
 | Carla Mendes | carla.mendes@empresa.pt | Colaborador | Pede o SAP GUI e fica sem chave, porque já não há livres |
 | Helena Reis | helena.reis@empresa.pt | Colaborador, topo da hierarquia | Recebe as chaves logo, sem aprovação, e aprova os pedidos dos responsáveis |
 | Pedro Santos | pedro.santos@empresa.pt | Técnico | Aprova em substituição quando o responsável não está |
-| Marta Pinto | marta.pinto@empresa.pt | Administrador | Revoga chaves (na próxima fase) e também pode aprovar em substituição |
+| Marta Pinto | marta.pinto@empresa.pt | Administrador | Consulta tudo, revoga chaves e também pode aprovar em substituição |
 
 Há mais alguns utilizadores (os responsáveis das equipas, a diretora e um técnico). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
 

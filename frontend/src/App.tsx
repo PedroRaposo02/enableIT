@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { definirAoPerderSessao, obterEu, type Utilizador } from './api.ts'
 import Cabecalho from './componentes/Cabecalho.tsx'
+import Chaves from './paginas/admin/Chaves.tsx'
+import Registos from './paginas/admin/Registos.tsx'
+import Software from './paginas/admin/Software.tsx'
+import Utilizadores from './paginas/admin/Utilizadores.tsx'
+import Administracao from './paginas/Administracao.tsx'
 import Aprovacoes from './paginas/Aprovacoes.tsx'
 import Entrar from './paginas/Entrar.tsx'
 import MinhasChaves from './paginas/MinhasChaves.tsx'
@@ -29,6 +34,8 @@ function App() {
 
   if (aVerificar) return null
   if (!utilizador) return <Entrar aoEntrar={setUtilizador} />
+  // UC01: a página inicial do administrador é a «Administração»; a dos outros, «As minhas chaves».
+  const eAdmin = utilizador.perfil === 'Administrador'
 
   return (
     <BrowserRouter>
@@ -38,8 +45,17 @@ function App() {
           <Route path="/pedir" element={<PedirChave />} />
           <Route path="/chaves" element={<MinhasChaves />} />
           <Route path="/aprovacoes" element={<Aprovacoes utilizador={utilizador} />} />
-          {/* Qualquer outro caminho leva à página inicial: «As minhas chaves». */}
-          <Route path="*" element={<Navigate to="/chaves" replace />} />
+          {eAdmin && (
+            <Route path="/admin" element={<Administracao />}>
+              <Route index element={<Navigate to="utilizadores" replace />} />
+              <Route path="utilizadores" element={<Utilizadores />} />
+              <Route path="software" element={<Software />} />
+              <Route path="chaves" element={<Chaves />} />
+              <Route path="registos" element={<Registos />} />
+            </Route>
+          )}
+          {/* Qualquer outro caminho leva à página inicial do perfil. */}
+          <Route path="*" element={<Navigate to={eAdmin ? '/admin' : '/chaves'} replace />} />
         </Routes>
       </main>
     </BrowserRouter>

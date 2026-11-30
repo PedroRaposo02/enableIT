@@ -60,7 +60,7 @@ test('rejeitar só fica ativo depois de escolher o motivo', async () => {
   const fetchFalso = simularApi()
   render(<Aprovacoes utilizador={RUI} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }))
-  const confirmar = screen.getByRole('button', { name: 'Rejeitar pedido' }) as HTMLButtonElement
+  const confirmar = screen.getByRole('button', { name: 'Rejeitar o pedido de Ana Silva' }) as HTMLButtonElement
   expect(confirmar.disabled).toBe(true)
   fireEvent.change(await screen.findByLabelText('Motivo'), { target: { value: 'M20' } })
   fireEvent.click(confirmar)

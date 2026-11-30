@@ -1,0 +1,46 @@
+/* Estilos da área «Administração» (camada de apresentação), partilhados pelas páginas de paginas/admin/. */
+.submenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--cinzento-borda);
+}
+
+.submenu a {
+  padding: 8px 0;
+  color: var(--cinzento-texto);
+  text-decoration: none;
+}
+
+.submenu a.active {
+  color: var(--cor-destaque);
+  font-weight: 600;
+  border-bottom: 2px solid var(--cor-destaque);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.livre {
+  color: #6b717c;
+}

@@ -41,3 +41,10 @@ class DadosRejeicao(BaseModel):
 
     id_motivo_recusa: str = Field(min_length=1, max_length=10)
     comentario: str | None = Field(default=None, max_length=500)
+
+
+class DadosRevogacao(BaseModel):
+    """Corpo de POST /api/admin/pedidos/{id_pedido}/revogar (UC11). O motivo é obrigatório (RNG08)."""
+
+    id_motivo_recusa: str = Field(min_length=1, max_length=10)
+    comentario: str | None = Field(default=None, max_length=500)

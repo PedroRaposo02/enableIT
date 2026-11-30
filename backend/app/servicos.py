@@ -223,3 +223,84 @@ def obter_historico(id_pedido: int, utilizador: dict) -> list[dict]:
         if dono != utilizador["id_utilizador"] and utilizador["perfil"] != "Administrador":
             raise HTTPException(status_code=403, detail="Este pedido não é seu.")
         return repositorio.listar_historico(ligacao, id_pedido)
+
+
+# --- Administração (UC08, UC09, UC10, UC11) ---
+
+
+def revogar_chave(id_pedido: int, administrador: dict, id_motivo_recusa: str, comentario: str | None) -> dict:
+    """UC11: revoga a chave de um pedido e liberta a licença (RNG08).
+
+    Grava uma linha nova «Revogado», sem licença, com o motivo e o administrador como autor.
+    A licença fica livre sozinha, porque deixa de estar na linha atual de um pedido concluído.
+
+    Returns:
+        {"id_pedido", "estado": "Revogado"}.
+
+    Raises:
+        HTTPException 404: se o pedido não existir.
+        RegraVioladaErro: RNG08, se o pedido não tiver chave ativa ou o motivo não for de revogação.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        pedido = repositorio.obter_pedido_atual(ligacao, id_pedido)
+        if pedido is None:
+            raise HTTPException(status_code=404, detail="Esse pedido não existe.")
+        # Tranca o colaborador e lê outra vez, para não revogar duas vezes ao mesmo tempo.
+        repositorio.trancar_utilizador(ligacao, pedido["id_colaborador"])
+        pedido = repositorio.obter_pedido_atual(ligacao, id_pedido)
+        regras.verificar_chave_revogavel(pedido)  # RNG08
+        regras.verificar_motivo_de_revogacao(repositorio.obter_motivo(ligacao, id_motivo_recusa))  # RNG08
+        repositorio.inserir_decisao(ligacao, pedido, {
+            "id_licenca": None,
+            "id_motivo_recusa": id_motivo_recusa,
+            "id_autor": administrador["id_utilizador"],
+            "comentario": comentario,
+            "estado": "Revogado",
+        })
+    return {"id_pedido": id_pedido, "estado": "Revogado"}
+
+
+def listar_utilizadores() -> list[dict]:
+    """UC09: utilizadores com o responsável e o n.º de chaves ativas."""
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_utilizadores(ligacao)
+
+
+def listar_software_admin() -> list[dict]:
+    """UC10: todo o software com os totais de chaves."""
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_software_com_totais(ligacao)
+
+
+def listar_licencas() -> list[dict]:
+    """UC10: todas as chaves, com «em uso por»."""
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_licencas(ligacao)
+
+
+def listar_motivos(categoria: str) -> list[dict]:
+    """Motivos de uma categoria (ex.: «Revogação»)."""
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_motivos_por_categoria(ligacao, [categoria])
+
+
+def listar_registos(filtros: dict, pagina: int) -> dict:
+    """UC08: registos de atividade com filtros e paginação.
+
+    Returns:
+        {"registos": [...], "total", "pagina", "por_pagina"}.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        linhas = repositorio.listar_registos(ligacao, filtros, pagina)
+    # O total vem em cada linha (count(*) OVER ()); numa página vazia, conta-se à parte.
+    total = linhas[0].pop("total") if linhas else contar_registos(filtros)
+    for linha in linhas:
+        linha.pop("total", None)
+    return {"registos": linhas, "total": total, "pagina": pagina, "por_pagina": repositorio.REGISTOS_POR_PAGINA}
+
+
+def contar_registos(filtros: dict) -> int:
+    """Quantos registos há com estes filtros (para uma página para lá do fim)."""
+    with bd.abrir_ligacao() as ligacao:
+        primeira = repositorio.listar_registos(ligacao, filtros, 1)
+    return primeira[0]["total"] if primeira else 0

@@ -34,6 +34,8 @@ function Cabecalho({ utilizador, aoSair }: Props) {
         <NavLink to="/chaves">As minhas chaves</NavLink>
         <NavLink to="/pedir">Pedir chave</NavLink>
         {podeAprovar(utilizador) && <NavLink to="/aprovacoes">Aprovações</NavLink>}
+        {/* RNF02: o menu só esconde; as rotas de admin verificam o perfil no backend. */}
+        {utilizador.perfil === 'Administrador' && <NavLink to="/admin">Administração</NavLink>}
       </nav>
       <span className="cabecalho-utilizador">
         {utilizador.nome} · {utilizador.perfil}

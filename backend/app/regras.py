@@ -177,3 +177,26 @@ def verificar_motivo_de_rejeicao(motivo: dict | None) -> None:
     """
     if motivo is None or motivo["categoria"] not in CATEGORIAS_DE_REJEICAO:
         raise RegraVioladaErro("RNG03", None, "Escolha um motivo de rejeição da lista.")
+
+
+# --- Revogação (UC11) ---
+
+
+def verificar_chave_revogavel(pedido: dict) -> None:
+    """RNG08: só se revoga um pedido com a chave ativa (estado «Concluído» e com licença).
+
+    Raises:
+        RegraVioladaErro: se o pedido não tiver uma chave ativa (pendente, rejeitado ou já revogado).
+    """
+    if pedido["estado"] != "Concluído" or pedido["id_licenca"] is None:
+        raise RegraVioladaErro("RNG08", None, "Este pedido não tem uma chave ativa para revogar.")
+
+
+def verificar_motivo_de_revogacao(motivo: dict | None) -> None:
+    """RNG08: a revogação exige um motivo da categoria «Revogação».
+
+    Raises:
+        RegraVioladaErro: se o motivo não existir ou for de outra categoria.
+    """
+    if motivo is None or motivo["categoria"] != "Revogação":
+        raise RegraVioladaErro("RNG08", None, "Escolha um motivo de revogação da lista.")

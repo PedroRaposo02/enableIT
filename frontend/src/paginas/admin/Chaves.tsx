@@ -1,0 +1,94 @@
+// Administração · Chaves (camada de apresentação), UC10 e UC11.
+// Cada chave em uso tem o botão «Revogar», que pede o motivo e o comentário antes de confirmar.
+import { Fragment, useEffect, useState } from 'react'
+import { ErroApi, listarLicencas, listarMotivosRevogacao, revogarChave, type Licenca, type Motivo } from '../../api.ts'
+import FormularioMotivo from '../../componentes/FormularioMotivo.tsx'
+
+/** Tabela com todas as chaves, quem as usa e o botão «Revogar». */
+function Chaves() {
+  const [lista, setLista] = useState<Licenca[]>([])
+  const [motivos, setMotivos] = useState<Motivo[]>([])
+  const [aRevogar, setARevogar] = useState<string | null>(null) // id_licenca com o formulário aberto
+  const [aviso, setAviso] = useState('')
+  const [erro, setErro] = useState('')
+
+  function carregar() {
+    listarLicencas()
+      .then(setLista)
+      .catch(() => setErro('Não foi possível carregar as chaves.'))
+  }
+
+  useEffect(() => {
+    carregar()
+    listarMotivosRevogacao().then(setMotivos).catch(() => {})
+  }, [])
+
+  /** UC11: revoga e recarrega a lista (a chave passa a aparecer como livre). */
+  async function revogar(chave: Licenca, idMotivo: string, comentario: string) {
+    setAviso('')
+    setErro('')
+    try {
+      await revogarChave(chave.id_pedido!, idMotivo, comentario)
+      setAviso(`Chave ${chave.id_licenca} revogada. Já está livre para outro pedido.`)
+    } catch (falha) {
+      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível revogar a chave.')
+    }
+    setARevogar(null)
+    carregar()
+  }
+
+  return (
+    <>
+      {aviso && <p className="aviso aviso-sucesso" role="status">{aviso}</p>}
+      {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
+      <table>
+        <thead>
+          <tr>
+            <th>Chave</th>
+            <th>Software</th>
+            <th>Código</th>
+            <th>Estado</th>
+            <th>Validade</th>
+            <th>Em uso por</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((chave) => (
+            <Fragment key={chave.id_licenca}>
+              <tr>
+                <td>{chave.id_licenca}</td>
+                <td>{chave.software}</td>
+                <td><code>{chave.codigo}</code></td>
+                <td>{chave.estado}</td>
+                <td>{new Date(chave.data_fim_validade).toLocaleDateString('pt-PT')}</td>
+                <td>{chave.em_uso_por ?? <span className="livre">livre</span>}</td>
+                <td>
+                  {chave.em_uso_por && (
+                    <button type="button" className="botao-secundario" onClick={() => setARevogar(chave.id_licenca)}>
+                      Revogar
+                    </button>
+                  )}
+                </td>
+              </tr>
+              {aRevogar === chave.id_licenca && (
+                <tr>
+                  <td colSpan={7}>
+                    <FormularioMotivo
+                      motivos={motivos}
+                      textoConfirmar={`Revogar a chave de ${chave.em_uso_por}`}
+                      aoCancelar={() => setARevogar(null)}
+                      aoConfirmar={(idMotivo, comentario) => revogar(chave, idMotivo, comentario)}
+                    />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+export default Chaves

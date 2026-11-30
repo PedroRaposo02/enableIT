@@ -12,47 +12,12 @@ import {
   type PedidoPendente,
   type Utilizador,
 } from '../api.ts'
+import FormularioMotivo from '../componentes/FormularioMotivo.tsx'
 import './Aprovacoes.css'
 
 /** Mensagem a mostrar quando um pedido à API falha. */
 function mensagemDe(falha: unknown): string {
   return falha instanceof ErroApi ? falha.message : 'Não foi possível concluir a operação.'
-}
-
-type PropsRejeicao = {
-  motivos: Motivo[]
-  aoConfirmar: (idMotivo: string, comentario: string) => void
-  aoCancelar: () => void
-}
-
-/** Formulário de rejeição: motivo obrigatório (RNG03) e comentário opcional. */
-function FormularioRejeicao({ motivos, aoConfirmar, aoCancelar }: PropsRejeicao) {
-  const [idMotivo, setIdMotivo] = useState('')
-  const [comentario, setComentario] = useState('')
-
-  return (
-    <div className="rejeicao">
-      <label htmlFor="motivo">Motivo</label>
-      <select id="motivo" value={idMotivo} onChange={(e) => setIdMotivo(e.target.value)}>
-        <option value="">Escolha um motivo</option>
-        {motivos.map((m) => (
-          <option key={m.id_motivo_recusa} value={m.id_motivo_recusa}>
-            {m.motivo}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="comentario">Comentário (opcional)</label>
-      <input id="comentario" value={comentario} maxLength={500} onChange={(e) => setComentario(e.target.value)} />
-      <div className="rejeicao-botoes">
-        <button type="button" disabled={!idMotivo} onClick={() => aoConfirmar(idMotivo, comentario)}>
-          Rejeitar pedido
-        </button>
-        <button type="button" className="botao-secundario" onClick={aoCancelar}>
-          Cancelar
-        </button>
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -149,8 +114,9 @@ function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
                 {aRejeitar === p.id_pedido && (
                   <tr>
                     <td colSpan={6}>
-                      <FormularioRejeicao
+                      <FormularioMotivo
                         motivos={motivos}
+                        textoConfirmar={`Rejeitar o pedido de ${p.colaborador}`}
                         aoCancelar={() => setARejeitar(null)}
                         aoConfirmar={(idMotivo, comentario) =>
                           decidir(() => rejeitarPedido(p.id_pedido, idMotivo, comentario), `Pedido de ${p.colaborador} rejeitado.`)

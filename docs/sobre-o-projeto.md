@@ -25,7 +25,7 @@ Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que
 
 **O Pedro, técnico do Suporte IT**, entra em ação quando o Rui está de férias. Na mesma página, liga o filtro «Todos os pendentes» e decide o pedido em vez dele. Este filtro fica à parte de propósito, para os técnicos e administradores não terem a página cheia de pedidos que não lhes dizem respeito.
 
-**A Marta, administradora**, vai poder ver todos os utilizadores, o software, as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas. Se a Ana já não precisar do Acrobat, a Marta revoga a chave, e essa chave volta a ficar livre para outra pessoa. Esta parte é a próxima fase do trabalho.
+**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (com o responsável e quantas chaves cada um tem), o software (com quantas chaves há, livres, em uso e expiradas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas, com filtros. Se a Ana já não precisar do Acrobat, a Marta carrega em «Revogar» na chave dela, escolhe o motivo e confirma. A chave volta logo a ficar livre para outra pessoa, e a Ana passa a vê-la como «Revogada».
 
 ## As regras
 
@@ -157,7 +157,7 @@ No guião original, o passo da falta de chaves era do Bruno. Mas o Bruno já tem
 
 ## O que fica para depois
 
-Por ordem: primeiro a parte do administrador (consultas e revogar chaves), depois o teste de ponta a ponta e o manual de utilização. Só depois de tudo isso estar a funcionar pensamos nas fases opcionais:
+O fluxo do enunciado já funciona de ponta a ponta, incluindo a administração. Falta o teste de ponta a ponta no browser, o manual de utilização e pôr a aplicação no servidor. Só depois de tudo isso estar a funcionar pensamos nas fases opcionais:
 
 - criar e editar utilizadores, software e chaves;
 - comentários nos pedidos;
