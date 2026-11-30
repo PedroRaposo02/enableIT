@@ -26,7 +26,11 @@ services:
 
   # Camada de lógica: API FastAPI. Só arranca depois de a base de dados estar saudável.
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # Dá ao Dockerfile do backend acesso à pasta db/, para os testes terem os scripts SQL.
+      additional_contexts:
+        db: ./db
     restart: unless-stopped
     environment:
       BD_HOST: db

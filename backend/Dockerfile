@@ -15,6 +15,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY pytest.ini .
 COPY app ./app
 COPY tests ./tests
+# Os scripts SQL de db/ (o contexto extra «db», definido no compose.yaml): os testes
+# usam-nos para recriar a base de testes antes de cada teste.
+COPY --from=db *.sql ./db/
 
 # Correr com um utilizador sem privilégios, por segurança.
 RUN useradd --create-home --uid 10001 enableit
