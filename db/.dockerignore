@@ -1,0 +1,3 @@
+# Só os scripts SQL entram na imagem da base de dados.
+*
+!*.sql

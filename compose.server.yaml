@@ -1,0 +1,23 @@
+# Servidor: nenhum serviço publica portas (RNF01).
+#   docker compose -f compose.yaml -f compose.server.yaml up -d --build
+# O acesso é só pela rede privada, através do Nginx Proxy Manager (NPM) na rede externa proxy-net.
+services:
+  backend:
+    environment:
+      # O proxy serve HTTPS, por isso o cookie de sessão leva Secure.
+      COOKIE_SECURE: "true"
+
+  frontend:
+    # sem portas: NPM -> enableit-frontend:80
+    container_name: enableit-frontend
+    networks:
+      - enableit-interna
+      - proxy-net
+
+networks:
+  # No servidor, a rede interna não tem saída para a internet: nenhum serviço precisa dela.
+  enableit-interna:
+    internal: true
+  # Rede do Nginx Proxy Manager, já criada no servidor.
+  proxy-net:
+    external: true

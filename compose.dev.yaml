@@ -1,0 +1,12 @@
+# Desenvolvimento local: publica portas só em 127.0.0.1 (nunca na rede local).
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+#   → aplicação em http://localhost:8080 e API em http://localhost:8080/api/docs
+services:
+  backend:
+    ports:
+      # Acesso direto à API, para desenvolver o frontend com `npm run dev`.
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    ports:
+      - "127.0.0.1:8080:80"

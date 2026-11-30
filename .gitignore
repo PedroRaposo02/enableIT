@@ -1,0 +1,23 @@
+# Segredos: nunca no git
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node / frontend
+node_modules/
+dist/
+*.local
+
+# Testes E2E (Playwright)
+test-results/
+playwright-report/
+
+# Editores e sistema
+.vscode/
+.idea/
+.DS_Store
+

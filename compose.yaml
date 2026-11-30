@@ -1,0 +1,78 @@
+# Docker Compose base do enableIT: os 3 serviços (db, backend, frontend).
+# Este ficheiro não publica portas. Junta-se sempre a um dos outros:
+#   - compose.dev.yaml    → desenvolvimento local (portas só em 127.0.0.1)
+#   - compose.server.yaml → servidor (frontend na rede proxy-net, atrás do Nginx Proxy Manager)
+name: enableit
+
+services:
+  # Camada de dados: PostgreSQL 17 com o esquema e os dados de teste de db/.
+  db:
+    build: ./db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Falta POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no .env}
+    volumes:
+      - enableit_db:/var/lib/postgresql/data
+    networks:
+      - enableit-interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Camada de lógica: API FastAPI. Só arranca depois de a base de dados estar saudável.
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      BD_HOST: db
+      BD_PORTA: "5432"
+      BD_NOME: ${POSTGRES_DB}
+      BD_UTILIZADOR: ${POSTGRES_USER}
+      BD_PALAVRA_PASSE: ${POSTGRES_PASSWORD}
+      JWT_SEGREDO: ${JWT_SEGREDO:?Falta JWT_SEGREDO no .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      EMPRESA_DOMINIO: ${EMPRESA_DOMINIO:-empresa.pt}
+      MAX_CHAVES_ATIVAS: ${MAX_CHAVES_ATIVAS:-3}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - enableit-interna
+    healthcheck:
+      # Falha se /api/saude não devolver 200 (por exemplo, se a base de dados não responder).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/saude', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Camada de apresentação: nginx serve o build do React e encaminha /api para o backend.
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - enableit-interna
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  # Nome fixo, para entrar nos backups do servidor.
+  enableit_db:
+    name: enableit_db
+
+networks:
+  # Rede só dos 3 serviços. A base de dados e o backend nunca saem daqui.
+  enableit-interna:
+    name: enableit-interna
