@@ -1,12 +1,58 @@
 /* Estilos da página «Aprovações» (camada de apresentação). */
 .filtro-todos {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--e2);
+  margin-bottom: var(--e4);
+  padding: var(--e2) var(--e3);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  font-weight: 400;
 }
 
-.acoes {
+.filtro-todos input {
+  accent-color: var(--tinta);
+}
+
+.pendentes {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: var(--e3);
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pendente {
+  padding: var(--e4);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--espera);
+  border-radius: var(--raio);
+}
+
+.pendente-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e2);
+}
+
+.pendente-topo p {
+  margin: 0;
+}
+
+/* A justificação é a voz do colaborador: aparece como citação. */
+.pendente-justificacao {
+  margin: var(--e3) 0 var(--e4);
+  padding-left: var(--e3);
+  border-left: 2px solid var(--linha);
+  color: var(--tinta-suave);
+}
+
+.pendente-acoes {
+  display: flex;
+  gap: var(--e2);
 }

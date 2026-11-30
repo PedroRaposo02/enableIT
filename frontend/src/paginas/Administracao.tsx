@@ -8,6 +8,7 @@ function Administracao() {
   return (
     <section>
       <h1>Administração</h1>
+      <p className="introducao">Tudo o que se passa com as chaves da empresa: quem as tem, quantas sobram e o que mudou.</p>
       <nav className="submenu">
         <NavLink to="utilizadores">Utilizadores</NavLink>
         <NavLink to="software">Software</NavLink>

@@ -15,6 +15,7 @@ function Utilizadores() {
 
   if (erro) return <p className="aviso aviso-erro">{erro}</p>
   return (
+    <div className="tabela">
     <table>
       <thead>
         <tr>
@@ -39,6 +40,7 @@ function Utilizadores() {
         ))}
       </tbody>
     </table>
+    </div>
   )
 }
 

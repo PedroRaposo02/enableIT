@@ -1,12 +1,119 @@
 /* Estilos da página «Pedir chave» (camada de apresentação). */
+.pedido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 760px;
+}
+
+.passo {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.passo legend {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin-bottom: var(--e3);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* O número do passo: só aqui, porque é mesmo uma sequência. */
+.passo-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tinta);
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--e2);
+}
+
+.opcao {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--e3);
+  align-content: start; /* o texto fica em cima, mesmo quando o cartão do lado é mais alto */
+  padding: var(--e3) var(--e4);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.opcao:hover {
+  border-color: var(--tinta-suave);
+}
+
+.opcao input {
+  grid-row: span 2;
+  margin: 3px 0 0;
+  accent-color: var(--tinta);
+}
+
+/* Programa escolhido: borda azul-tinta mais grossa. */
+.opcao:has(input:checked) {
+  border-color: var(--tinta);
+  box-shadow: inset 0 0 0 1px var(--tinta);
+}
+
+.opcao:has(input:focus-visible) {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.opcao-nome {
+  font-weight: 600;
+}
+
+.opcao-detalhe {
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+}
+
+.opcao-gratis {
+  cursor: default;
+  background: var(--papel);
+  border-style: dashed;
+}
+
+.opcao-gratis:hover {
+  border-color: var(--linha);
+}
+
 #justificacao {
   display: block;
   width: 100%;
-  margin: 4px 0 16px;
-  box-sizing: border-box;
+  resize: vertical;
 }
 
-.codigo-chave code {
-  font-size: 1.2rem;
-  margin-right: 8px;
+.pedido-enviar {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.resultado {
+  max-width: 420px;
+  margin-bottom: var(--e6);
+}
+
+/* Texto só para leitores de ecrã (o título do passo já diz o que é o campo). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -1,46 +1,66 @@
 // Página «Pedir chave» (camada de apresentação), UC02.
-// Dois passos (RNF05): escrever a justificação e carregar em «Pedir chave» no software.
+// Dois passos (RNF05): escolher o programa e dizer para que é. Depois, «Pedir chave».
 // O pedido fica à espera de aprovação do responsável (RNG01), exceto no topo da hierarquia.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ErroApi, listarSoftware, pedirChave, type Software } from '../api.ts'
-import BotaoCopiar from '../componentes/BotaoCopiar.tsx'
+import EtiquetaChave from '../componentes/EtiquetaChave.tsx'
 import './PedirChave.css'
 
 // Resultado do último pedido: o código (entregue logo) ou o nome de quem vai aprovar.
 type Resultado = { software: string; codigo: string | null; aprovador: string | null }
 
-/** Ecrã com a lista de software e o resultado do pedido (o código ou a recusa). */
+/** Mostra o que aconteceu ao pedido: a chave (topo da hierarquia) ou quem vai aprovar. */
+function ResultadoDoPedido({ resultado }: { resultado: Resultado }) {
+  if (resultado.codigo) {
+    return (
+      <div role="status" className="resultado">
+        <p>A sua chave do {resultado.software} está pronta.</p>
+        <EtiquetaChave software={resultado.software} codigo={resultado.codigo} nova />
+      </div>
+    )
+  }
+  // RNG01: o pedido vai para o responsável; o código aparece em «As minhas chaves» depois de aprovado.
+  return (
+    <div role="status" className="aviso aviso-sucesso">
+      <p>
+        <strong>Pedido do {resultado.software} enviado.</strong> Fica à espera da aprovação de {resultado.aprovador}.
+      </p>
+      <p>Quando for aprovado, o código aparece em «As minhas chaves».</p>
+    </div>
+  )
+}
+
+/** Ecrã com a escolha do programa, a justificação e o resultado do pedido. */
 function PedirChave() {
   const [lista, setLista] = useState<Software[]>([])
+  const [escolhido, setEscolhido] = useState<Software | null>(null)
   const [justificacao, setJustificacao] = useState('')
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState('')
   const [aEnviar, setAEnviar] = useState(false)
 
-  function carregarLista() {
+  useEffect(() => {
     listarSoftware()
       .then(setLista)
-      .catch(() => setErro('Não foi possível carregar a lista de software.'))
-  }
+      .catch(() => setErro('Não foi possível carregar a lista de software. Recarregue a página.'))
+  }, [])
 
-  useEffect(carregarLista, [])
-
-  async function pedir(software: Software) {
+  async function pedir(evento: FormEvent) {
+    evento.preventDefault()
     setResultado(null)
     setErro('')
-    // RNF04: a justificação é obrigatória (o backend confirma outra vez).
-    if (!justificacao.trim()) {
-      setErro('Escreva uma justificação antes de pedir a chave.')
-      return
-    }
+    // RNF04: software e justificação são obrigatórios (o backend confirma outra vez).
+    if (!escolhido) return setErro('Escolha o programa de que precisa.')
+    if (!justificacao.trim()) return setErro('Escreva para que precisa do programa.')
     setAEnviar(true)
     try {
-      const resposta = await pedirChave(software.id_software, justificacao)
-      setResultado({ software: software.nome, codigo: resposta.codigo, aprovador: resposta.aprovador })
+      const resposta = await pedirChave(escolhido.id_software, justificacao)
+      setResultado({ software: escolhido.nome, codigo: resposta.codigo, aprovador: resposta.aprovador })
       setJustificacao('')
+      setEscolhido(null)
     } catch (falha) {
       // Num 409, a mensagem é a da regra que recusou o pedido (ex.: limite de chaves).
-      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível fazer o pedido.')
+      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível fazer o pedido. Tente outra vez.')
     } finally {
       setAEnviar(false)
     }
@@ -49,69 +69,63 @@ function PedirChave() {
   return (
     <section>
       <h1>Pedir chave</h1>
+      <p className="introducao">Escolha o programa e diga para que precisa. O pedido segue para o seu responsável.</p>
 
-      {resultado?.codigo && (
-        <div className="aviso aviso-sucesso" role="status">
-          <p>
-            A sua chave do <strong>{resultado.software}</strong>:
+      {resultado && <ResultadoDoPedido resultado={resultado} />}
+
+      <form className="pedido" onSubmit={pedir} noValidate>
+        <fieldset className="passo">
+          <legend>
+            <span className="passo-numero">1</span> Escolha o programa
+          </legend>
+          <div className="opcoes">
+            {lista.map((software) => (
+              <label key={software.id_software} className={software.requer_licenca ? 'opcao' : 'opcao opcao-gratis'}>
+                <input
+                  type="radio"
+                  name="software"
+                  value={software.id_software}
+                  checked={escolhido?.id_software === software.id_software}
+                  disabled={!software.requer_licenca}
+                  onChange={() => setEscolhido(software)}
+                />
+                <span className="opcao-nome">{software.nome}</span>
+                <span className="opcao-detalhe">
+                  {/* RNG09: o software gratuito não se pede. As chaves livres não se mostram (só ao admin). */}
+                  {software.requer_licenca ? `${software.fabricante}, versão ${software.versao}` : 'Não precisa de chave'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="passo">
+          <legend>
+            <span className="passo-numero">2</span> Diga para que precisa
+          </legend>
+          <label htmlFor="justificacao" className="sr-only">
+            Justificação
+          </label>
+          <textarea
+            id="justificacao"
+            rows={3}
+            maxLength={500}
+            placeholder="Por exemplo: preparar os relatórios mensais da equipa."
+            value={justificacao}
+            onChange={(e) => setJustificacao(e.target.value)}
+          />
+        </fieldset>
+
+        {erro && (
+          <p className="aviso aviso-erro" role="alert">
+            {erro}
           </p>
-          <p className="codigo-chave">
-            <code>{resultado.codigo}</code> <BotaoCopiar texto={resultado.codigo} />
-          </p>
-        </div>
-      )}
-      {resultado && !resultado.codigo && (
-        // RNG01: o pedido vai para o responsável; o código aparece em «As minhas chaves» depois de aprovado.
-        <p className="aviso aviso-sucesso" role="status">
-          Pedido do <strong>{resultado.software}</strong> enviado. Fica à espera da aprovação de{' '}
-          {resultado.aprovador}. Quando for aprovado, o código aparece em «As minhas chaves».
-        </p>
-      )}
-      {erro && (
-        <p className="aviso aviso-erro" role="alert">
-          {erro}
-        </p>
-      )}
+        )}
 
-      <label htmlFor="justificacao">Justificação</label>
-      <textarea
-        id="justificacao"
-        rows={2}
-        maxLength={500}
-        placeholder="Para que precisa do software?"
-        value={justificacao}
-        onChange={(e) => setJustificacao(e.target.value)}
-      />
-
-      <table>
-        <thead>
-          <tr>
-            <th>Software</th>
-            <th>Fabricante</th>
-            <th>Versão</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {lista.map((software) => (
-            <tr key={software.id_software}>
-              <td>{software.nome}</td>
-              <td>{software.fabricante}</td>
-              <td>{software.versao}</td>
-              <td>
-                {/* RNG09: software gratuito não se pede. Quantas chaves livres há não se mostra (só ao admin). */}
-                {software.requer_licenca ? (
-                  <button type="button" onClick={() => pedir(software)} disabled={aEnviar}>
-                    Pedir chave
-                  </button>
-                ) : (
-                  'Não precisa de chave'
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <button type="submit" className="pedido-enviar" disabled={aEnviar}>
+          {escolhido ? `Pedir chave do ${escolhido.nome}` : 'Pedir chave'}
+        </button>
+      </form>
     </section>
   )
 }

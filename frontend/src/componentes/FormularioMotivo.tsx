@@ -20,17 +20,21 @@ function FormularioMotivo({ motivos, textoConfirmar, aoConfirmar, aoCancelar }: 
 
   return (
     <div className="formulario-motivo">
-      <label htmlFor="motivo">Motivo</label>
-      <select id="motivo" value={idMotivo} onChange={(e) => setIdMotivo(e.target.value)}>
-        <option value="">Escolha um motivo</option>
-        {motivos.map((m) => (
-          <option key={m.id_motivo_recusa} value={m.id_motivo_recusa}>
-            {m.motivo}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="comentario">Comentário (opcional)</label>
-      <input id="comentario" value={comentario} maxLength={500} onChange={(e) => setComentario(e.target.value)} />
+      <div className="campo">
+        <label htmlFor="motivo">Motivo</label>
+        <select id="motivo" value={idMotivo} onChange={(e) => setIdMotivo(e.target.value)}>
+          <option value="">Escolha um motivo</option>
+          {motivos.map((m) => (
+            <option key={m.id_motivo_recusa} value={m.id_motivo_recusa}>
+              {m.motivo}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="campo">
+        <label htmlFor="comentario">Comentário (opcional)</label>
+        <input id="comentario" value={comentario} maxLength={500} onChange={(e) => setComentario(e.target.value)} />
+      </div>
       <button type="button" disabled={!idMotivo} onClick={() => aoConfirmar(idMotivo, comentario)}>
         {textoConfirmar}
       </button>

@@ -25,14 +25,15 @@ async function capturar(page: Page, nome: string) {
   await page.screenshot({ path: `capturas/${nome}.png`, fullPage: true })
 }
 
-/** Na página «Pedir chave», escreve a justificação e pede o software. */
+/** Na página «Pedir chave»: escolhe o programa (passo 1), escreve a justificação (passo 2) e pede. */
 async function pedirChave(page: Page, software: string, justificacao: string) {
   await page.getByRole('link', { name: 'Pedir chave' }).click()
+  await page.getByRole('radio', { name: new RegExp(software) }).check()
   await page.getByLabel('Justificação').fill(justificacao)
-  await page.getByRole('row', { name: new RegExp(software) }).getByRole('button', { name: 'Pedir chave' }).click()
+  await page.getByRole('button', { name: `Pedir chave do ${software}` }).click()
 }
 
-/** Linha de um software na tabela «As minhas chaves». */
+/** Linha de um software na tabela «Os meus pedidos» (em «As minhas chaves»). */
 function linhaDaChave(page: Page, software: string) {
   return page.getByRole('row', { name: new RegExp(software) })
 }
@@ -41,7 +42,7 @@ function linhaDaChave(page: Page, software: string) {
 async function aprovar(page: Page, colaborador: string, todosOsPendentes = false) {
   await page.getByRole('link', { name: 'Aprovações' }).click()
   if (todosOsPendentes) await page.getByLabel(/Todos os pendentes/).check()
-  await page.getByRole('row', { name: new RegExp(colaborador) }).getByRole('button', { name: 'Aprovar' }).click()
+  await page.getByRole('listitem', { name: new RegExp(colaborador) }).getByRole('button', { name: 'Aprovar' }).click()
   await expect(page.getByRole('status')).toContainText('aprovado')
 }
 
@@ -60,8 +61,7 @@ test('guião de demonstração', async ({ page }) => {
   })
 
   await test.step('3. Pede o PyCharm e é recusada pelo limite', async () => {
-    await page.getByLabel('Justificação').fill('Scripts de automação.')
-    await page.getByRole('row', { name: /PyCharm/ }).getByRole('button', { name: 'Pedir chave' }).click()
+    await pedirChave(page, 'PyCharm Professional', 'Scripts de automação.')
     await expect(page.getByRole('alert')).toContainText('limite de 3 chaves')
     await capturar(page, '03-ana-recusada-por-limite')
     await sair(page)
@@ -78,15 +78,15 @@ test('guião de demonstração', async ({ page }) => {
   await test.step('5. O Rui aprova e a Ana recebe o código', async () => {
     await entrar(page, 'rui.costa@empresa.pt')
     await page.getByRole('link', { name: 'Aprovações' }).click()
-    await expect(page.getByRole('row', { name: /Ana Silva/ })).toContainText('Desenvolver macros')
+    await expect(page.getByRole('listitem', { name: /Ana Silva/ })).toContainText('Desenvolver macros')
     await capturar(page, '05a-rui-aprovacoes')
     await aprovar(page, 'Ana Silva')
     await sair(page)
     await entrar(page, 'ana.silva@empresa.pt')
-    const linha = linhaDaChave(page, 'Visual Studio Professional')
-    await expect(linha).toContainText('Ativa')
-    await linha.getByRole('button', { name: 'Mostrar' }).click()
-    await expect(linha).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
+    await expect(linhaDaChave(page, 'Visual Studio Professional')).toContainText('Ativa')
+    const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
+    await etiqueta.getByRole('button', { name: 'Mostrar' }).click()
+    await expect(etiqueta).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
     await capturar(page, '05b-ana-recebe-o-codigo')
     await sair(page)
   })

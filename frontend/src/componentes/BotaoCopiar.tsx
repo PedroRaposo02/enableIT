@@ -15,7 +15,7 @@ function BotaoCopiar({ texto }: { texto: string }) {
   }
 
   return (
-    <button type="button" onClick={copiar}>
+    <button type="button" className="botao-pequeno" onClick={copiar} aria-live="polite">
       {copiado ? 'Copiado' : 'Copiar'}
     </button>
   )

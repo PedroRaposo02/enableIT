@@ -4,19 +4,20 @@
   flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--cinzento-borda);
+  border-bottom: 1px solid var(--linha);
 }
 
 .submenu a {
-  padding: 8px 0;
-  color: var(--cinzento-texto);
+  padding: var(--e2) 0;
+  color: var(--tinta-suave);
   text-decoration: none;
 }
 
+/* Separador atual: texto azul-tinta forte e um traço de latão por baixo (como no menu de cima). */
 .submenu a.active {
-  color: var(--cor-destaque);
+  color: var(--tinta);
   font-weight: 600;
-  border-bottom: 2px solid var(--cor-destaque);
+  box-shadow: inset 0 -2px 0 var(--latao);
 }
 
 .filtros {

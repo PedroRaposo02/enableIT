@@ -1,18 +1,51 @@
 /* Estilos da página «As minhas chaves» (camada de apresentação). */
-.celula-codigo {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.etiquetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--e4);
+  margin-top: var(--e4);
 }
 
+.celula-acao {
+  text-align: right;
+}
+
+.linha-historico td {
+  background: var(--papel);
+}
+
+/* O histórico é uma sequência no tempo: uma linha vertical liga as alterações. */
 .historico {
   margin: 0;
-  padding-left: 20px;
-  color: #555b66;
+  padding: 0 0 0 var(--e6);
+  list-style: none;
+  border-left: 2px solid var(--linha);
 }
 
-.aviso-expirada {
-  margin: 4px 0 0;
-  color: #9a6700;
-  font-size: 0.9rem;
+.historico li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--e1) 0 var(--e3);
+}
+
+.historico li::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--e6) - 5px);
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tinta-suave);
+}
+
+.historico-quando {
+  font-size: 0.8125rem;
+  color: var(--tinta-suave);
+}
+
+.historico-comentario {
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
 }

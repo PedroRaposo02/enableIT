@@ -15,6 +15,7 @@ function Software() {
 
   if (erro) return <p className="aviso aviso-erro">{erro}</p>
   return (
+    <div className="tabela">
     <table>
       <thead>
         <tr>
@@ -45,6 +46,7 @@ function Software() {
         ))}
       </tbody>
     </table>
+    </div>
   )
 }
 

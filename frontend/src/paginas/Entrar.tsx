@@ -2,6 +2,7 @@
 // Valida o formulário no browser para dar feedback rápido; a validação a sério é no backend (RNG07).
 import { useState, type FormEvent } from 'react'
 import { entrar, ErroApi, type Utilizador } from '../api.ts'
+import { IconeChave } from '../componentes/Cabecalho.tsx'
 import './Entrar.css'
 
 /**
@@ -25,7 +26,7 @@ function Entrar({ aoEntrar }: { aoEntrar: (utilizador: Utilizador) => void }) {
     try {
       aoEntrar(await entrar(email, palavraPasse))
     } catch (falha) {
-      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível ligar ao servidor.')
+      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível ligar ao servidor. Tente outra vez.')
     } finally {
       setAEnviar(false)
     }
@@ -33,17 +34,33 @@ function Entrar({ aoEntrar }: { aoEntrar: (utilizador: Utilizador) => void }) {
 
   return (
     <main className="entrar">
-      <form className="entrar-cartao" onSubmit={submeter} noValidate>
-        <h1>enableIT</h1>
-        <p>Entre com o email da empresa.</p>
+      <section className="entrar-painel">
+        <p className="entrar-marca">
+          <IconeChave />
+          enableIT
+        </p>
+        <h1>As chaves de software da empresa, num só sítio.</h1>
+        <p>Peça a chave de que precisa. Quando o seu responsável aprovar, o código fica à sua espera aqui.</p>
+        {/* Etiqueta decorativa, a mesma forma das chaves verdadeiras depois de entrar. */}
+        <div className="entrar-etiqueta" aria-hidden="true">
+          <span>Power BI Pro</span>
+          <span className="codigo">•••••-•••••-•••••-•••••</span>
+        </div>
+      </section>
+
+      <form className="entrar-formulario" onSubmit={submeter} noValidate>
+        <h2>Entrar</h2>
+        <p className="secundario">Use o email e a palavra-passe da empresa.</p>
 
         <label htmlFor="email">Email</label>
         <input
           id="email"
           type="email"
           autoComplete="username"
+          placeholder="nome@empresa.pt"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onInput={() => setErro('')}
           required
         />
 

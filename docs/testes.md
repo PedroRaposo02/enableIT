@@ -87,6 +87,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | 2026-11-30 | Backend (pytest) | 136 de 136 a passar (os de concorrência, também 10 vezes seguidas) |
 | 2026-11-30 | Frontend (Vitest) | 15 de 15 a passar |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
+| 2026-11-30 | E2E, depois do novo design | 11 de 12 corridas a passar; uma falha no passo 2, ainda sem causa conhecida (ver os problemas) |
 
 Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com um perfil diferente e regista aqui o que encontrar.
 
@@ -107,3 +108,6 @@ Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com 
 | O E2E não encontrava o separador «Chaves» | Na página do administrador, o texto «Chaves» também aparece em «As minhas chaves», e o Playwright não sabia qual escolher | O teste passou a procurar o texto exato |
 | O E2E encontrava duas linhas do PyCharm em «As minhas chaves» | A Ana tem a recusa do passo 3 e o pedido aprovado no passo 7, ambos do PyCharm | O teste procura a linha que está «Ativa» |
 | Nas capturas, as tabelas não ocupavam a largura toda | O truque de CSS para as tabelas rolarem na horizontal (`display: block`) tirava-lhes a largura | A tabela voltou a ocupar 100% e é a página que rola em ecrãs pequenos |
+| Num cartão do «Pedir chave», o texto descia quando o cartão do lado tinha o nome em duas linhas | Os cartões da mesma linha esticam até à altura do maior, e o conteúdo espalhava-se | O conteúdo fica alinhado em cima (`align-content: start`) |
+| No telemóvel (375 px), a tabela «Os meus pedidos» saía do ecrã e o botão «Histórico» ficava escondido | Quatro colunas não cabem em 343 px | Em ecrãs pequenos, a coluna da data esconde-se e as células têm menos espaço |
+| **Por resolver:** o E2E falhou uma vez no passo 2 (a mensagem «à espera da aprovação» não apareceu em 5 segundos) | Não sabemos: das 12 vezes seguintes que o corremos, passou sempre, e o *trace* dessa falha perdeu-se ao apagar o contentor | O GitHub Actions passou a guardar o *trace* do Playwright quando o E2E falha. Se voltar a acontecer, vê-se lá o que se passou |

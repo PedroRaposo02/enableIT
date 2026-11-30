@@ -42,9 +42,11 @@ jobs:
         run: $COMPOSE up -d --build --wait
       - name: Correr o guião no browser
         run: $COMPOSE --profile e2e run --build --name e2e-corrida e2e
-      - name: Guardar as capturas de ecrã
+      - name: Guardar as capturas de ecrã e, se falhar, o trace do Playwright
         if: always()
-        run: docker cp e2e-corrida:/e2e/capturas ./capturas || true
+        run: |
+          docker cp e2e-corrida:/e2e/capturas ./capturas || true
+          docker cp e2e-corrida:/e2e/test-results ./capturas/test-results || true
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

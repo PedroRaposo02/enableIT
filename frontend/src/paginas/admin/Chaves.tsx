@@ -2,6 +2,7 @@
 // Cada chave em uso tem o botão «Revogar», que pede o motivo e o comentário antes de confirmar.
 import { Fragment, useEffect, useState } from 'react'
 import { ErroApi, listarLicencas, listarMotivosRevogacao, revogarChave, type Licenca, type Motivo } from '../../api.ts'
+import Estado from '../../componentes/Estado.tsx'
 import FormularioMotivo from '../../componentes/FormularioMotivo.tsx'
 
 /** Tabela com todas as chaves, quem as usa e o botão «Revogar». */
@@ -41,6 +42,7 @@ function Chaves() {
     <>
       {aviso && <p className="aviso aviso-sucesso" role="status">{aviso}</p>}
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
+      <div className="tabela">
       <table>
         <thead>
           <tr>
@@ -60,12 +62,12 @@ function Chaves() {
                 <td>{chave.id_licenca}</td>
                 <td>{chave.software}</td>
                 <td><code>{chave.codigo}</code></td>
-                <td>{chave.estado}</td>
+                <td><Estado texto={chave.estado} /></td>
                 <td>{new Date(chave.data_fim_validade).toLocaleDateString('pt-PT')}</td>
                 <td>{chave.em_uso_por ?? <span className="livre">livre</span>}</td>
                 <td>
                   {chave.em_uso_por && (
-                    <button type="button" className="botao-secundario" onClick={() => setARevogar(chave.id_licenca)}>
+                    <button type="button" className="botao-secundario botao-pequeno" onClick={() => setARevogar(chave.id_licenca)}>
                       Revogar
                     </button>
                   )}
@@ -87,6 +89,7 @@ function Chaves() {
           ))}
         </tbody>
       </table>
+      </div>
     </>
   )
 }

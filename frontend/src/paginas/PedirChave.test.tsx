@@ -16,27 +16,27 @@ const LISTA = [
 
 /** Simula a API: GET /software devolve a LISTA; POST /pedidos devolve o estado e o corpo dados. */
 function simularApi(estadoPedido: number, corpoPedido: unknown) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (_url: string, opcoes?: RequestInit) => {
-      if (opcoes?.method === 'POST') return new Response(JSON.stringify(corpoPedido), { status: estadoPedido })
-      return new Response(JSON.stringify(LISTA), { status: 200 })
-    }),
-  )
+  const fetchFalso = vi.fn(async (_url: string, opcoes?: RequestInit) => {
+    if (opcoes?.method === 'POST') return new Response(JSON.stringify(corpoPedido), { status: estadoPedido })
+    return new Response(JSON.stringify(LISTA), { status: 200 })
+  })
+  vi.stubGlobal('fetch', fetchFalso)
+  return fetchFalso
 }
 
-/** Escreve a justificação e carrega em «Pedir chave» na linha do Visual Studio. */
+/** Passo 1: escolhe o Visual Studio. Passo 2: escreve a justificação. Depois pede. */
 async function pedirVisualStudio() {
+  fireEvent.click(await screen.findByRole('radio', { name: /Visual Studio Professional/ }))
   fireEvent.change(screen.getByLabelText('Justificação'), { target: { value: 'Desenvolver macros.' } })
-  const [botaoVisualStudio] = await screen.findAllByRole('button', { name: 'Pedir chave' })
-  fireEvent.click(botaoVisualStudio)
+  fireEvent.click(screen.getByRole('button', { name: 'Pedir chave do Visual Studio Professional' }))
 }
 
-test('no topo da hierarquia mostra logo o código e o botão Copiar', async () => {
+test('no topo da hierarquia mostra logo a etiqueta com o código e o botão Copiar', async () => {
   simularApi(201, { id_pedido: 1100, estado: 'Concluído', codigo: 'F4LJV-42KN2-AG2ED-YYBB8', aprovador: null })
   render(<PedirChave />)
   await pedirVisualStudio()
-  expect(await screen.findByText('F4LJV-42KN2-AG2ED-YYBB8')).toBeTruthy()
+  const etiqueta = await screen.findByRole('article', { name: 'Visual Studio Professional' })
+  expect(etiqueta.textContent).toContain('F4LJV-42KN2-AG2ED-YYBB8')
   expect(screen.getByRole('button', { name: 'Copiar' })).toBeTruthy()
 })
 
@@ -54,19 +54,22 @@ test('mostra a mensagem da regra quando o pedido é recusado', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('Atingiu o limite de 3 chaves ativas.')
 })
 
-test('sem justificação não faz o pedido', async () => {
-  simularApi(201, {})
+test('sem programa ou sem justificação não faz o pedido', async () => {
+  const fetchFalso = simularApi(201, {})
   render(<PedirChave />)
-  const [botaoVisualStudio] = await screen.findAllByRole('button', { name: 'Pedir chave' })
-  fireEvent.click(botaoVisualStudio)
-  expect(screen.getByRole('alert').textContent).toContain('justificação')
+  fireEvent.click(await screen.findByRole('button', { name: 'Pedir chave' }))
+  expect(screen.getByRole('alert').textContent).toContain('Escolha o programa')
+  fireEvent.click(screen.getByRole('radio', { name: /SAP GUI/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pedir chave do SAP GUI' }))
+  expect(screen.getByRole('alert').textContent).toContain('para que precisa')
+  expect(fetchFalso).toHaveBeenCalledTimes(1) // só o GET da lista
 })
 
-test('não mostra as chaves livres; o software sem chave não tem botão', async () => {
+test('não mostra as chaves livres; o software sem chave não se pode escolher', async () => {
   simularApi(201, {})
   render(<PedirChave />)
-  const botoes = await screen.findAllByRole('button', { name: 'Pedir chave' })
-  expect(botoes).toHaveLength(2) // Visual Studio e SAP GUI; o Notepad++ não precisa de chave
+  const notepad = (await screen.findByRole('radio', { name: /Notepad\+\+/ })) as HTMLInputElement
+  expect(notepad.disabled).toBe(true)
   expect(screen.getByText('Não precisa de chave')).toBeTruthy()
   expect(screen.queryByText(/chaves livres/i)).toBeNull()
 })

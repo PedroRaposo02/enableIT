@@ -10,6 +10,7 @@ import {
   type SoftwareAdmin,
   type UtilizadorAdmin,
 } from '../../api.ts'
+import Estado from '../../componentes/Estado.tsx'
 
 const ESTADOS = ['Pendente de aprovação', 'Concluído', 'Rejeitado', 'Revogado']
 const SEM_FILTROS: FiltrosRegistos = { id_utilizador: '', id_software: '', estado: '', desde: '', ate: '' }
@@ -80,9 +81,10 @@ function Registos() {
       </div>
 
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
-      {resultado && resultado.total === 0 && <p>Não há registos com estes filtros.</p>}
+      {resultado && resultado.total === 0 && <p className="vazio">Não há registos com estes filtros.</p>}
       {resultado && resultado.total > 0 && (
         <>
+          <div className="tabela">
           <table>
             <thead>
               <tr>
@@ -105,7 +107,7 @@ function Registos() {
                   <td>{r.colaborador}</td>
                   <td>{r.software}</td>
                   <td>{r.id_licenca ?? '—'}</td>
-                  <td>{r.estado}</td>
+                  <td><Estado texto={r.estado} /></td>
                   <td>{r.motivo ?? '—'}</td>
                   <td>{r.comentario ?? '—'}</td>
                   <td>{r.autor}</td>
@@ -113,6 +115,7 @@ function Registos() {
               ))}
             </tbody>
           </table>
+          </div>
           <div className="paginacao">
             <button type="button" className="botao-secundario" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>
               Anterior

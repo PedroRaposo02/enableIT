@@ -1,6 +1,7 @@
-// Cabeçalho fixo (camada de apresentação): menu, nome e perfil do utilizador e «Sair».
+// Cabeçalho fixo (camada de apresentação): marca, menu, quem tem a sessão e «Sair».
 import { NavLink } from 'react-router'
 import { sair, type Utilizador } from '../api.ts'
+import './Cabecalho.css'
 
 /**
  * Quem vê o menu «Aprovações»: quem tem pessoas a seu cargo, técnicos e administradores.
@@ -8,6 +9,16 @@ import { sair, type Utilizador } from '../api.ts'
  */
 export function podeAprovar(utilizador: Utilizador): boolean {
   return utilizador.e_responsavel || utilizador.perfil !== 'Colaborador'
+}
+
+/** Desenho de uma chave, usado na marca. Decorativo: os leitores de ecrã ignoram-no. */
+export function IconeChave() {
+  return (
+    <svg className="icone-chave" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="7.5" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M12 12h9M17 12v3.5M20 12v2.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
 }
 
 type Props = {
@@ -29,20 +40,26 @@ function Cabecalho({ utilizador, aoSair }: Props) {
 
   return (
     <header className="cabecalho">
-      <span className="cabecalho-marca">enableIT</span>
-      <nav className="cabecalho-menu">
+      <span className="cabecalho-marca">
+        <IconeChave />
+        enableIT
+      </span>
+      <nav className="cabecalho-menu" aria-label="Menu principal">
         <NavLink to="/chaves">As minhas chaves</NavLink>
         <NavLink to="/pedir">Pedir chave</NavLink>
         {podeAprovar(utilizador) && <NavLink to="/aprovacoes">Aprovações</NavLink>}
         {/* RNF02: o menu só esconde; as rotas de admin verificam o perfil no backend. */}
         {utilizador.perfil === 'Administrador' && <NavLink to="/admin">Administração</NavLink>}
       </nav>
-      <span className="cabecalho-utilizador">
-        {utilizador.nome} · {utilizador.perfil}
-      </span>
-      <button type="button" onClick={carregarEmSair}>
-        Sair
-      </button>
+      <div className="cabecalho-sessao">
+        <span className="cabecalho-utilizador">
+          <strong>{utilizador.nome}</strong>
+          <span>{utilizador.perfil}</span>
+        </span>
+        <button type="button" className="cabecalho-sair" onClick={carregarEmSair}>
+          Sair
+        </button>
+      </div>
     </header>
   )
 }

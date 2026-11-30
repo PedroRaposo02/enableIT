@@ -1,9 +1,10 @@
 // Página «As minhas chaves» (camada de apresentação), UC03.
-// Mostra cada pedido com o estado atual e, a pedido, o histórico completo.
+// Em cima, as chaves ativas como etiquetas (com o código). Em baixo, todos os pedidos e o histórico de cada um.
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { listarMeusPedidos, obterHistorico, type LinhaHistorico, type MeuPedido } from '../api.ts'
-import BotaoCopiar from '../componentes/BotaoCopiar.tsx'
+import Estado from '../componentes/Estado.tsx'
+import EtiquetaChave from '../componentes/EtiquetaChave.tsx'
 import './MinhasChaves.css'
 
 /**
@@ -25,37 +26,50 @@ function formatarData(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-PT')
 }
 
-/** Célula do código: escondido por omissão, com «Mostrar» e «Copiar». */
-function CelulaCodigo({ codigo }: { codigo: string | null }) {
-  const [visivel, setVisivel] = useState(false)
-  if (!codigo) return <span>—</span>
-  return (
-    <span className="celula-codigo">
-      <code>{visivel ? codigo : '•••••-•••••-•••••-•••••'}</code>
-      <button type="button" onClick={() => setVisivel(!visivel)}>
-        {visivel ? 'Esconder' : 'Mostrar'}
-      </button>
-      <BotaoCopiar texto={codigo} />
-    </span>
-  )
-}
-
-/** Linhas do histórico de um pedido, por baixo da linha do pedido. */
+/** O histórico de um pedido: cada alteração, da mais antiga para a mais recente. */
 function Historico({ linhas }: { linhas: LinhaHistorico[] }) {
   return (
-    <ul className="historico">
+    <ol className="historico">
       {linhas.map((linha) => (
         <li key={linha.timestamp}>
-          {new Date(linha.timestamp).toLocaleString('pt-PT')} · <strong>{linha.estado}</strong> por {linha.autor}
-          {linha.motivo && ` · Motivo: ${linha.motivo}`}
-          {linha.comentario && ` · «${linha.comentario}»`}
+          <span className="historico-quando">{new Date(linha.timestamp).toLocaleString('pt-PT')}</span>
+          <span>
+            <strong>{linha.estado}</strong> por {linha.autor}
+          </span>
+          {linha.motivo && <span className="historico-comentario">Motivo: {linha.motivo}</span>}
+          {linha.comentario && <span className="historico-comentario">«{linha.comentario}»</span>}
         </li>
       ))}
-    </ul>
+    </ol>
   )
 }
 
-/** Ecrã com a tabela dos pedidos do utilizador. */
+/** As chaves ativas, como etiquetas. */
+function ChavesAtivas({ pedidos }: { pedidos: MeuPedido[] }) {
+  const ativas = pedidos.filter((p) => p.codigo !== null)
+  if (ativas.length === 0) {
+    return (
+      <p className="vazio">
+        Ainda não tem chaves ativas. <Link to="/pedir">Pedir uma chave</Link>
+      </p>
+    )
+  }
+  return (
+    <div className="etiquetas">
+      {ativas.map((p) => (
+        <EtiquetaChave
+          key={p.id_pedido}
+          software={p.software}
+          codigo={p.codigo!}
+          detalhe={`Pedida a ${formatarData(p.data_pedido)}`}
+          aviso={p.licenca_expirada ? 'A licença desta chave já passou a validade.' : undefined}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** Ecrã com as chaves ativas e a lista de pedidos. */
 function MinhasChaves() {
   const [pedidos, setPedidos] = useState<MeuPedido[] | null>(null)
   const [erro, setErro] = useState('')
@@ -65,7 +79,7 @@ function MinhasChaves() {
   useEffect(() => {
     listarMeusPedidos()
       .then(setPedidos)
-      .catch(() => setErro('Não foi possível carregar as suas chaves.'))
+      .catch(() => setErro('Não foi possível carregar as suas chaves. Recarregue a página.'))
   }, [])
 
   async function alternarHistorico(idPedido: number) {
@@ -83,56 +97,54 @@ function MinhasChaves() {
   return (
     <section>
       <h1>As minhas chaves</h1>
-      {pedidos.length === 0 ? (
-        <p>
-          Ainda não pediu nenhuma chave. <Link to="/pedir">Pedir uma chave</Link>
-        </p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Software</th>
-              <th>Código</th>
-              <th>Data</th>
-              <th>Estado</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {pedidos.map((pedido) => {
-              const estado = rotuloEstado(pedido.estado, pedido.codigo !== null)
-              return (
-                <Fragment key={pedido.id_pedido}>
-                  <tr>
-                    <td>{pedido.software}</td>
-                    <td>
-                      <CelulaCodigo codigo={pedido.codigo} />
-                    </td>
-                    <td>{formatarData(pedido.data_pedido)}</td>
-                    <td>
-                      {estado}
-                      {estado === 'Ativa' && pedido.licenca_expirada && (
-                        <p className="aviso-expirada">A licença desta chave já passou a validade.</p>
-                      )}
-                    </td>
-                    <td>
-                      <button type="button" onClick={() => alternarHistorico(pedido.id_pedido)}>
-                        {aberto?.id === pedido.id_pedido ? 'Fechar histórico' : 'Histórico'}
-                      </button>
-                    </td>
-                  </tr>
-                  {aberto?.id === pedido.id_pedido && (
+      <ChavesAtivas pedidos={pedidos} />
+
+      {pedidos.length > 0 && (
+        <div className="bloco">
+          <h2>Os meus pedidos</h2>
+          <div className="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>Software</th>
+                  <th className="coluna-opcional">Pedido em</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pedidos.map((pedido) => (
+                  <Fragment key={pedido.id_pedido}>
                     <tr>
-                      <td colSpan={5}>
-                        <Historico linhas={aberto.linhas} />
+                      <td>{pedido.software}</td>
+                      <td className="coluna-opcional">{formatarData(pedido.data_pedido)}</td>
+                      <td>
+                        <Estado texto={rotuloEstado(pedido.estado, pedido.codigo !== null)} />
+                      </td>
+                      <td className="celula-acao">
+                        <button
+                          type="button"
+                          className="botao-secundario botao-pequeno"
+                          aria-expanded={aberto?.id === pedido.id_pedido}
+                          onClick={() => alternarHistorico(pedido.id_pedido)}
+                        >
+                          {aberto?.id === pedido.id_pedido ? 'Fechar histórico' : 'Histórico'}
+                        </button>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              )
-            })}
-          </tbody>
-        </table>
+                    {aberto?.id === pedido.id_pedido && (
+                      <tr className="linha-historico">
+                        <td colSpan={4}>
+                          <Historico linhas={aberto.linhas} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </section>
   )

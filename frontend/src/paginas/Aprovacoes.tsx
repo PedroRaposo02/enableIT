@@ -1,7 +1,7 @@
 // Página «Aprovações» (camada de apresentação), UC04.
 // O responsável vê os pedidos da sua equipa. Técnicos e administradores podem ligar o filtro
 // «Todos os pendentes» para decidir como substitutos (por exemplo, se o responsável não estiver).
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   aprovarPedido,
   ErroApi,
@@ -17,7 +17,7 @@ import './Aprovacoes.css'
 
 /** Mensagem a mostrar quando um pedido à API falha. */
 function mensagemDe(falha: unknown): string {
-  return falha instanceof ErroApi ? falha.message : 'Não foi possível concluir a operação.'
+  return falha instanceof ErroApi ? falha.message : 'Não foi possível concluir a operação. Tente outra vez.'
 }
 
 /**
@@ -61,6 +61,9 @@ function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
   return (
     <section>
       <h1>Aprovações</h1>
+      <p className="introducao">
+        Pedidos à espera da sua decisão. Ao aprovar, a chave é entregue logo ao colaborador.
+      </p>
       {eSubstituto && (
         <label className="filtro-todos">
           <input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} />
@@ -77,58 +80,46 @@ function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
           {erro}
         </p>
       )}
-      {pendentes && pendentes.length === 0 && <p>Não há pedidos à espera da sua aprovação.</p>}
+      {pendentes && pendentes.length === 0 && <p className="vazio">Não há pedidos à espera da sua aprovação.</p>}
       {pendentes && pendentes.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Colaborador</th>
-              <th>Software</th>
-              <th>Justificação</th>
-              <th>Responsável</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {pendentes.map((p) => (
-              <Fragment key={p.id_pedido}>
-                <tr>
-                  <td>{new Date(p.data_pedido).toLocaleDateString('pt-PT')}</td>
-                  <td>{p.colaborador}</td>
-                  <td>{p.software}</td>
-                  <td>{p.justificacao}</td>
-                  <td>{p.aprovador}</td>
-                  <td className="acoes">
-                    <button
-                      type="button"
-                      onClick={() => decidir(() => aprovarPedido(p.id_pedido), `Pedido de ${p.colaborador} aprovado. A chave foi entregue.`)}
-                    >
-                      Aprovar
-                    </button>
-                    <button type="button" className="botao-secundario" onClick={() => setARejeitar(p.id_pedido)}>
-                      Rejeitar
-                    </button>
-                  </td>
-                </tr>
-                {aRejeitar === p.id_pedido && (
-                  <tr>
-                    <td colSpan={6}>
-                      <FormularioMotivo
-                        motivos={motivos}
-                        textoConfirmar={`Rejeitar o pedido de ${p.colaborador}`}
-                        aoCancelar={() => setARejeitar(null)}
-                        aoConfirmar={(idMotivo, comentario) =>
-                          decidir(() => rejeitarPedido(p.id_pedido, idMotivo, comentario), `Pedido de ${p.colaborador} rejeitado.`)
-                        }
-                      />
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+        <ul className="pendentes">
+          {pendentes.map((p) => (
+            <li key={p.id_pedido} className="pendente" aria-label={`Pedido de ${p.colaborador}`}>
+              <div className="pendente-topo">
+                <p className="pendente-titulo">
+                  <strong>{p.colaborador}</strong> pede o <strong>{p.software}</strong>
+                </p>
+                <p className="secundario">
+                  {new Date(p.data_pedido).toLocaleDateString('pt-PT')}
+                  {todos && p.aprovador && `, responsável: ${p.aprovador}`}
+                </p>
+              </div>
+              <blockquote className="pendente-justificacao">{p.justificacao}</blockquote>
+              {aRejeitar === p.id_pedido ? (
+                <FormularioMotivo
+                  motivos={motivos}
+                  textoConfirmar={`Rejeitar o pedido de ${p.colaborador}`}
+                  aoCancelar={() => setARejeitar(null)}
+                  aoConfirmar={(idMotivo, comentario) =>
+                    decidir(() => rejeitarPedido(p.id_pedido, idMotivo, comentario), `Pedido de ${p.colaborador} rejeitado.`)
+                  }
+                />
+              ) : (
+                <div className="pendente-acoes">
+                  <button
+                    type="button"
+                    onClick={() => decidir(() => aprovarPedido(p.id_pedido), `Pedido de ${p.colaborador} aprovado. A chave foi entregue.`)}
+                  >
+                    Aprovar
+                  </button>
+                  <button type="button" className="botao-secundario" onClick={() => setARejeitar(p.id_pedido)}>
+                    Rejeitar
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

@@ -99,6 +99,18 @@ Temos testes que fazem vários pedidos e várias aprovações em simultâneo par
 - Quem pede uma chave **não vê quantas há livres**. É informação sobre as licenças da empresa, por isso só os administradores a veem. A API nem a envia aos outros perfis. Se não houver nenhuma livre, o pedido é recusado e a mensagem explica porquê.
 - Os segredos (palavra-passe da base de dados, segredo da sessão) estão num ficheiro `.env` que nunca vai para o repositório. No repositório só fica o `.env.example`, com valores de exemplo.
 
+### O aspeto dos ecrãs
+
+Quisemos que a aplicação se parecesse com aquilo de que trata: um armário de chaves. A estrutura é azul-tinta e sóbria, e o latão aparece só num sítio, nas **etiquetas das chaves**. Cada chave ativa é uma etiqueta com um furo, o nome do programa e o código, escondido até carregar em «Mostrar». Quando uma chave é entregue, a etiqueta aparece com um pequeno balanço. É a única animação da aplicação, e desliga-se para quem pede menos movimento nas definições do computador.
+
+Algumas escolhas:
+
+- **Pedir uma chave são dois passos numerados**: escolher o programa e dizer para que é. O botão diz exatamente o que vai acontecer («Pedir chave do Power BI Pro»).
+- **Os estados têm sempre texto**, além da cor (verde «Ativa», âmbar «À espera de aprovação», vermelho «Recusado» e «Revogada»), para quem não distingue cores.
+- **O tipo de letra é o IBM Plex Sans**, e os códigos das chaves usam o IBM Plex Mono, para não se confundir um O com um 0. Os ficheiros das letras estão dentro da aplicação, porque o servidor só existe na rede privada.
+- **Funciona no telemóvel**: o menu passa para uma linha própria e as tabelas escondem as colunas menos importantes.
+- **Os campos têm etiquetas visíveis**, o foco do teclado vê-se sempre, e as mensagens de erro dizem o que fazer a seguir.
+
 ### Poucas dependências
 
 Tentámos usar o mínimo possível de bibliotecas, para haver menos coisas a aprender e a explicar. No backend usamos o FastAPI, o psycopg (PostgreSQL), o bcrypt e o PyJWT. Para os testes, o pytest e o httpx2, de que o FastAPI precisa para testar a API. No frontend usamos o React, o React Router e o Vite, sem bibliotecas de componentes. Para os testes, o Vitest e a Testing Library. Todas as versões estão fixadas, para a aplicação se comportar igual em todos os computadores.

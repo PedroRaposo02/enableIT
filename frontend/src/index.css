@@ -1,147 +1,334 @@
-/* Estilos globais (camada de apresentação): cores, tabelas, botões, avisos e cabeçalho.
-   Cada página tem o seu próprio ficheiro CSS. */
+/* Estilos globais (camada de apresentação).
+   Ideia visual: o armário das chaves. Azul-tinta para a estrutura, latão só nas etiquetas
+   das chaves, e cores de estado sempre acompanhadas de texto. Cada página tem o seu CSS. */
+
+/* Tipos de letra guardados na própria aplicação (o servidor só existe na rede privada).
+   IBM Plex, licença SIL OFL (ver public/fonts/OFL.txt). */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/IBMPlexSans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/IBMPlexMono-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
 :root {
-  --cor-destaque: #1f6feb;
-  --cinzento-fundo: #f4f5f7;
-  --cinzento-borda: #d0d4da;
-  --cinzento-texto: #2b2f36;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--cinzento-texto);
-  background: var(--cinzento-fundo);
+  --tinta: #1b2a41;
+  --tinta-suave: #4a5a72;
+  --papel: #f4f6f9;
+  --superficie: #ffffff;
+  --linha: #d8dee8;
+  --latao: #b07a12;
+  --latao-claro: #f6ecd6;
+  --ok: #23704f;
+  --ok-fundo: #e5f3ec;
+  --espera: #9a5b00;
+  --espera-fundo: #fbf0dc;
+  --fechado: #a62b21;
+  --fechado-fundo: #fbe9e7;
+  --foco: #2f6fdb;
+
+  /* Escala de espaços em múltiplos de 4 px. */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e6: 24px;
+  --e8: 32px;
+  --e12: 48px;
+
+  --raio: 6px;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--papel);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
 }
 
-.pagina {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 24px 16px;
-  /* Em ecrãs pequenos, as tabelas largas rolam na horizontal em vez de partirem a página. */
-  overflow-x: auto;
+/* Escala tipográfica: 28 / 20 / 16 / 14. */
+h1 {
+  margin: 0 0 var(--e2);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-h1 {
-  font-size: 1.5rem;
+h2 {
+  margin: 0 0 var(--e3);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 var(--e3);
+}
+
+.introducao {
+  max-width: 60ch;
+  color: var(--tinta-suave);
+  margin-bottom: var(--e6);
+}
+
+.pagina {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--e8) var(--e4) var(--e12);
+}
+
+.bloco {
+  margin-top: var(--e8);
+}
+
+code,
+.codigo {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 500;
+}
+
+a {
+  color: var(--tinta);
+}
+
+/* --- Campos --- */
+
+label {
+  font-weight: 500;
 }
 
 input,
 select,
 textarea {
   font: inherit;
-  padding: 8px;
-  border: 1px solid var(--cinzento-borda);
-  border-radius: 4px;
+  color: inherit;
+  padding: var(--e2) var(--e3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--superficie);
 }
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--tinta-suave);
+}
+
+/* --- Botões: principal (azul-tinta) e secundário (contorno) --- */
 
 button {
   font: inherit;
-  padding: 6px 12px;
-  border: 1px solid var(--cor-destaque);
-  border-radius: 4px;
-  background: var(--cor-destaque);
+  font-weight: 500;
+  min-height: 40px;
+  padding: var(--e2) var(--e4);
+  border: 1px solid var(--tinta);
+  border-radius: var(--raio);
+  background: var(--tinta);
   color: #fff;
   cursor: pointer;
 }
 
-/* Botão menos importante ao lado do principal (Rejeitar, Cancelar). */
+button:hover {
+  background: #2a3d5a;
+}
+
 .botao-secundario {
-  background: #fff;
-  color: var(--cor-destaque);
+  background: var(--superficie);
+  color: var(--tinta);
+  border-color: var(--linha);
+}
+
+.botao-secundario:hover {
+  background: var(--papel);
+  border-color: var(--tinta-suave);
+}
+
+.botao-pequeno {
+  min-height: 32px;
+  padding: var(--e1) var(--e3);
+  font-size: 0.875rem;
 }
 
 button:disabled {
-  border-color: var(--cinzento-borda);
-  background: var(--cinzento-borda);
-  color: #6b717c;
+  border-color: var(--linha);
+  background: var(--linha);
+  color: var(--tinta-suave);
   cursor: not-allowed;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--cor-destaque);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
+}
+
+/* --- Tabelas --- */
+
+.tabela {
+  overflow-x: auto;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
 }
 
 th,
 td {
   text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--cinzento-borda);
+  vertical-align: middle;
+  padding: var(--e3) var(--e4);
+  border-bottom: 1px solid var(--linha);
 }
+
+th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  background: var(--papel);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Ecrãs pequenos: menos espaço nas células e as colunas menos importantes escondem-se. */
+@media (max-width: 600px) {
+  th,
+  td {
+    padding: var(--e2) var(--e3);
+  }
+
+  .coluna-opcional {
+    display: none;
+  }
+}
+
+.secundario {
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+/* --- Avisos (resultado de uma ação) --- */
 
 .aviso {
-  padding: 12px 16px;
-  border-radius: 4px;
-  border: 1px solid;
+  margin: 0 0 var(--e4);
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio);
+  border-left: 4px solid;
 }
 
-.aviso p {
-  margin: 4px 0;
+.aviso p:last-child {
+  margin-bottom: 0;
 }
 
 .aviso-sucesso {
-  background: #e9f6ec;
-  border-color: #8fd19e;
+  background: var(--ok-fundo);
+  border-color: var(--ok);
 }
 
 .aviso-erro,
 .erro {
-  color: #a40e26;
+  color: var(--fechado);
 }
 
 .aviso-erro {
-  background: #fdecee;
-  border-color: #f1a7b1;
+  background: var(--fechado-fundo);
+  border-color: var(--fechado);
 }
 
-/* Cabeçalho fixo no topo. */
-.cabecalho {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-wrap: wrap;
+/* --- Estado de um pedido ou de uma chave: ponto + texto --- */
+
+.estado {
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid var(--cinzento-borda);
+  gap: var(--e2);
+  padding: 2px var(--e3) 2px var(--e2);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.cabecalho-marca {
-  font-weight: 700;
-  color: var(--cor-destaque);
+.estado::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.cabecalho-menu {
-  display: flex;
-  gap: 16px;
-  flex: 1;
+.estado-ok {
+  color: var(--ok);
+  background: var(--ok-fundo);
 }
 
-.cabecalho-menu a {
-  color: var(--cinzento-texto);
-  text-decoration: none;
+.estado-espera {
+  color: var(--espera);
+  background: var(--espera-fundo);
 }
 
-.cabecalho-menu a.active {
-  color: var(--cor-destaque);
-  font-weight: 600;
+.estado-fechado {
+  color: var(--fechado);
+  background: var(--fechado-fundo);
 }
 
-/* Formulário de motivo (rejeitar e revogar), numa linha da tabela. */
+.estado-neutro {
+  color: var(--tinta-suave);
+  background: var(--papel);
+}
+
+/* --- Formulário de motivo (rejeitar e revogar) --- */
+
 .formulario-motivo {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  align-items: end;
+  gap: var(--e3);
+  padding: var(--e4);
+  background: var(--papel);
+  border-radius: var(--raio);
+}
+
+.formulario-motivo .campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  flex: 1 1 200px;
+}
+
+.vazio {
+  padding: var(--e8) var(--e4);
+  text-align: center;
+  color: var(--tinta-suave);
+  background: var(--superficie);
+  border: 1px dashed var(--linha);
+  border-radius: var(--raio);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
