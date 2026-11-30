@@ -1,0 +1,52 @@
+# Corre os testes em cada push e em cada pull request.
+# Usa os mesmos comandos que se usam em casa (Docker Compose), com os valores de exemplo do .env.example.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+env:
+  COMPOSE: docker compose --env-file .env.example -f compose.yaml -f compose.dev.yaml
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Correr o pytest dentro do contentor
+        run: $COMPOSE run --rm --build backend pytest -v
+
+  frontend:
+    name: Frontend (Vitest e build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: E2E (guião de demonstração)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Arrancar a aplicação com a base de dados acabada de criar
+        run: $COMPOSE up -d --build --wait
+      - name: Correr o guião no browser
+        run: $COMPOSE --profile e2e run --build --name e2e-corrida e2e
+      - name: Guardar as capturas de ecrã
+        if: always()
+        run: docker cp e2e-corrida:/e2e/capturas ./capturas || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: capturas-e2e
+          path: capturas

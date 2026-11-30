@@ -1,6 +1,15 @@
 # Testes
 
-Aqui está o que testamos, como se corre e, sobretudo, os problemas que fomos encontrando e como os resolvemos.
+Aqui está como testamos o enableIT, o que cada teste cobre, os resultados e, sobretudo, os problemas que fomos encontrando e como os resolvemos.
+
+## O plano
+
+Testamos em quatro níveis, do mais pequeno para o maior:
+
+1. **Regras de negócio, sozinhas** (`backend/tests/test_regras.py`). As regras são funções que não tocam na base de dados, por isso testam-se depressa e uma a uma. Foram escritas com os testes primeiro: o teste a falhar, depois o código que o faz passar.
+2. **API com a base de dados** (`backend/tests/test_api_*.py`, `test_bd.py`, `test_guiao.py`). Cada teste chama a API como o browser faria, numa base de dados só para testes, e confirma a resposta e o que ficou gravado.
+3. **Ecrãs, sem servidor** (`frontend/src/**/*.test.tsx`). Cada página é desenhada com uma API falsa, para ver o que aparece e o que acontece ao carregar nos botões.
+4. **De ponta a ponta, no browser** (`e2e/testes/guiao.spec.ts`). O Playwright abre a aplicação a sério no Chromium e segue o guião de demonstração inteiro, com capturas de ecrã de cada passo.
 
 ## Como correr
 
@@ -10,11 +19,20 @@ docker compose -f compose.yaml -f compose.dev.yaml run --rm backend pytest -v
 
 # Frontend (Vitest), com o Node 24
 cd frontend && npm install && npm test
+
+# E2E (Playwright): precisa da base de dados acabada de criar
+docker compose -f compose.yaml -f compose.dev.yaml down -v
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.dev.yaml --profile e2e run --build --name e2e-corrida e2e
+docker cp e2e-corrida:/e2e/capturas/. docs/testes/   # as capturas de ecrã de cada passo
+docker rm e2e-corrida
 ```
+
+O E2E muda os dados (pede chaves, aprova, revoga). Depois de o correr, faça outra vez `down -v` e `up` para voltar aos dados de teste.
 
 Os testes do backend usam uma base de dados à parte, a `enableit_test`. Antes de cada teste, essa base é apagada e criada outra vez com os mesmos scripts da aplicação (`db/01_schema.sql` e `db/02_seed.sql`). Cada teste começa assim exatamente com os dados de teste, e um teste nunca estraga o seguinte. Depois de mudar um `.sql`, é preciso juntar `--build` ao `run`, para a imagem do backend receber o ficheiro novo.
 
-As regras de negócio foram escritas com os testes primeiro: o teste a falhar, depois o código que o faz passar.
+Em cada push e pull request, o GitHub Actions corre os três (backend, frontend e E2E) com os mesmos comandos (`.github/workflows/testes.yml`). As capturas do E2E ficam guardadas na execução.
 
 ## O que está coberto
 
@@ -33,20 +51,44 @@ As regras de negócio foram escritas com os testes primeiro: o teste a falhar, d
 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
 
+| `e2e/testes/guiao.spec.ts` | O guião de demonstração inteiro no browser (os 9 passos), com uma captura de ecrã por passo em [docs/testes/](testes/) |
 | `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API |
+
+## Rastreabilidade: cada requisito e o teste que o cobre
+
+| Requisito | O que diz | Testes |
+|---|---|---|
+| RF01, UC01 | Entrar com email da empresa e palavra-passe | `test_api_auth.py` (login certo, palavra-passe errada, email desconhecido), `App.test.tsx`, E2E passo 1 |
+| RF02, UC02 | Pedir uma chave com justificação | `test_api_pedidos.py` (passos 2 e 9), `PedirChave.test.tsx`, E2E passos 2 e 9 |
+| RF03, UC03 | Ver as minhas chaves e o histórico | `test_api_pedidos.py` (as minhas chaves, pendente, revogada, histórico), E2E passos 1, 5 e 7 |
+| RF04, UC04 | O responsável aprova ou rejeita | `test_api_aprovacoes.py`, `Aprovacoes.test.tsx`, E2E passos 5 e 7 |
+| RF07, UC09, UC10 | O administrador consulta utilizadores, software e chaves | `test_api_admin.py` (utilizadores, software com totais, chaves com «em uso por») |
+| RF08, UC08 | Registos de atividade com filtros | `test_api_admin.py` (ordem, cada filtro, paginação, data inválida), `Admin.test.tsx`, E2E passo 6 |
+| UC11 | Revogar uma chave | `test_api_admin.py` (passo 6, liberta a chave, não revoga duas vezes), `Admin.test.tsx`, E2E passo 6 |
+| RNF01 | Tudo exige sessão | `test_api_auth.py` (sem sessão 401, cookie falsificado 401), `test_api_pedidos.py` (pedir sem sessão) |
+| RNF02 | Cada perfil só faz o que pode | `test_api_auth.py` (`so_admin`), `test_api_admin.py` (403 em todas as rotas de admin), `test_api_aprovacoes.py` (403 a quem não é aprovador) |
+| RNF03 | O histórico nunca se altera | `test_bd.py` (`UPDATE` e `DELETE` recusados pela base de dados), `test_api_pedidos.py` (histórico com todas as linhas) |
+| RNF04 | Campos obrigatórios validados | `test_api_pedidos.py` (justificação vazia), `test_api_auth.py` (campos em falta), `PedirChave.test.tsx` |
+| RNF05 | Pedir em poucos passos | E2E passo 2 (escrever a justificação e carregar no botão) |
+| RNG01 | Os pedidos são aprovados pelo responsável; no topo, a chave sai logo | `test_regras.py`, `test_api_pedidos.py` (passos 2 e 9), `test_api_aprovacoes.py` (pedido já decidido) |
+| RNG02 | Ninguém aprova os seus pedidos; o de um responsável vai para o superior | `test_regras.py`, `test_api_aprovacoes.py` |
+| RNG03 | A rejeição tem um motivo de rejeição | `test_regras.py`, `test_api_aprovacoes.py`, `Aprovacoes.test.tsx` |
+| RNG04 | Um só pedido em aberto por software | `test_regras.py`, `test_api_pedidos.py` (Power BI da Ana, dois pendentes) |
+| RNG05 | Só se entrega uma chave ativa, válida e livre | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_bd.py` |
+| RNG06 | Limite de 3 chaves, contando as pendentes | `test_regras.py`, `test_api_pedidos.py` (passo 3, dois pedidos em simultâneo), E2E passo 3 |
+| RNG07 | Só entra o email da empresa | `test_regras.py`, `test_api_auth.py`, `App.test.tsx`, E2E passo 4 |
+| RNG08 | Revogar exige motivo de revogação e liberta a chave | `test_regras.py`, `test_api_admin.py` |
+| RNG09 | Só se pede software disponível e com licença | `test_regras.py`, `test_api_pedidos.py`, `PedirChave.test.tsx`, E2E passo 8 |
 
 ## Resultados
 
 | Data | Parte | Resultado |
 |---|---|---|
-| 2026-11-30 | Backend (pytest) | 69 de 69 a passar |
-| 2026-11-30 | Frontend (Vitest) | 8 de 8 a passar |
-| 2026-11-30 | Backend (pytest), com a aprovação | 106 de 106 a passar (os de concorrência, 10 vezes seguidas) |
-| 2026-11-30 | Frontend (Vitest), com a aprovação | 13 de 13 a passar |
-| 2026-11-30 | Backend (pytest), com a administração | 134 de 134 a passar |
-| 2026-11-30 | Frontend (Vitest), com a administração | 15 de 15 a passar |
+| 2026-11-30 | Backend (pytest) | 134 de 134 a passar (os de concorrência, também 10 vezes seguidas) |
+| 2026-11-30 | Frontend (Vitest) | 15 de 15 a passar |
+| 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 
-Além dos testes automáticos, corremos os 9 passos da demonstração através do nginx (como o browser faz), com a base de dados acabada de criar, e deram todos o resultado esperado. Falta correr o mesmo percurso no browser, com o teste E2E.
+Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com um perfil diferente e regista aqui o que encontrar.
 
 ## Problemas que encontrámos
 
@@ -62,3 +104,6 @@ Além dos testes automáticos, corremos os 9 passos da demonstração através d
 | Um teste do frontend mostrava a mensagem de erro genérica em vez da do RNG07 | A API falsa do teste devolvia sempre o mesmo objeto de resposta, e o corpo de uma resposta só se pode ler uma vez | A API falsa passou a criar uma resposta nova em cada chamada |
 | Duas aprovações ao mesmo tempo podiam entregar a mesma chave | Trancávamos a chave escolhida com `FOR UPDATE SKIP LOCKED`. No modo normal do PostgreSQL (*read committed*), uma consulta que já tinha começado ainda via a chave como livre depois de a outra transação a gravar, e a linha da chave não muda, por isso não havia nova verificação | Passámos a trancar a linha do software antes de escolher a chave. A escolha corre depois do trancamento e já vê o que a anterior gravou |
 | *Deadlock* no teste de 6 aprovações em simultâneo | Gravar um pedido faz o PostgreSQL confirmar as chaves estrangeiras com um trancamento leve nas pessoas e no software referidos. O nosso `FOR UPDATE` bloqueava esse trancamento: a aprovação do pedido do Bruno esperava pela linha do Rui (o responsável), e a do pedido do Rui esperava pelo software | Trocámos para `FOR NO KEY UPDATE`, que tranca na mesma duas operações uma contra a outra mas não bloqueia as chaves estrangeiras |
+| O E2E não encontrava o separador «Chaves» | Na página do administrador, o texto «Chaves» também aparece em «As minhas chaves», e o Playwright não sabia qual escolher | O teste passou a procurar o texto exato |
+| O E2E encontrava duas linhas do PyCharm em «As minhas chaves» | A Ana tem a recusa do passo 3 e o pedido aprovado no passo 7, ambos do PyCharm | O teste procura a linha que está «Ativa» |
+| Nas capturas, as tabelas não ocupavam a largura toda | O truque de CSS para as tabelas rolarem na horizontal (`display: block`) tirava-lhes a largura | A tabela voltou a ocupar 100% e é a página que rola em ecrãs pequenos |

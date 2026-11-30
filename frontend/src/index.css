@@ -18,6 +18,8 @@ body {
   max-width: 960px;
   margin: 0 auto;
   padding: 24px 16px;
+  /* Em ecrãs pequenos, as tabelas largas rolam na horizontal em vez de partirem a página. */
+  overflow-x: auto;
 }
 
 h1 {
@@ -64,13 +66,10 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-/* Tabelas: rolam na horizontal em ecrãs pequenos, sem partir a página. */
 table {
   width: 100%;
   border-collapse: collapse;
   background: #fff;
-  display: block;
-  overflow-x: auto;
 }
 
 th,

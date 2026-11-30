@@ -65,7 +65,12 @@ docker compose -f compose.yaml -f compose.dev.yaml run --rm backend pytest -v
 cd frontend
 npm install
 npm test
+
+# De ponta a ponta, no browser (com a base de dados acabada de criar)
+docker compose -f compose.yaml -f compose.dev.yaml --profile e2e run --rm --build e2e
 ```
+
+O teste de ponta a ponta segue o guião da demonstração no browser e muda os dados. Antes e depois de o correr, faça `down -v`. Os testes correm também no GitHub Actions em cada push.
 
 Os testes do backend nunca mexem nos dados da aplicação: usam uma base à parte (`enableit_test`), que é apagada e criada outra vez antes de cada teste. O que cada teste cobre e os problemas que fomos encontrando estão em [docs/testes.md](docs/testes.md).
 
@@ -75,7 +80,7 @@ Os testes do backend nunca mexem nos dados da aplicação: usam uma base à part
 frontend/   o que o utilizador vê (React + TypeScript), servido por um nginx
 backend/    a API (Python + FastAPI), onde vivem as regras de negócio
 db/         os scripts SQL que criam a base de dados e os dados de teste
-e2e/        o teste de ponta a ponta da demonstração (ainda por fazer)
+e2e/        o teste de ponta a ponta da demonstração, no browser (Playwright)
 docs/       documentação: o projeto, o modelo de dados e os testes
 ```
 

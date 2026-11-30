@@ -71,6 +71,17 @@ services:
       retries: 5
       start_period: 5s
 
+  # Teste E2E (Playwright): só arranca com --profile e2e. Abre a aplicação num browser
+  # e segue o guião de demonstração. Precisa da base de dados acabada de criar.
+  e2e:
+    build: ./e2e
+    profiles: ["e2e"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks:
+      - enableit-interna
+
 volumes:
   # Nome fixo, para entrar nos backups do servidor.
   enableit_db:
