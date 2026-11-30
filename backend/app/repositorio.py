@@ -79,23 +79,18 @@ def trancar_software(ligacao, id_software: str) -> dict | None:
 
 
 def listar_software_disponivel(ligacao) -> list[dict]:
-    """Software com disponivel = true e o número de chaves livres de cada um (UC02, passo 2).
+    """Software com disponivel = true, para o ecrã «Pedir chave» (UC02, passo 2).
 
-    Chave livre (glossário): licença Ativa, dentro da validade e sem pedido ativo a usá-la.
+    Não diz quantas chaves livres há: essa informação é só para administradores.
+    Se não houver nenhuma, o pedido é recusado com o RNG05.
     """
     return _todas(
         ligacao,
         """
-        SELECT s.id_software, s.nome, s.fabricante, s.versao, s.requer_licenca,
-               (SELECT count(*) FROM dim_licenca l
-                WHERE l.id_software = s.id_software
-                  AND l.estado = 'Ativa'
-                  AND l.data_fim_validade >= current_date
-                  AND NOT EXISTS (SELECT 1 FROM v_pedido_atual p
-                                  WHERE p.id_licenca = l.id_licenca AND p.estado = 'Concluído')) AS chaves_livres
-        FROM dim_software s
-        WHERE s.disponivel
-        ORDER BY s.nome
+        SELECT id_software, nome, fabricante, versao, requer_licenca
+        FROM dim_software
+        WHERE disponivel
+        ORDER BY nome
         """,
     )
 

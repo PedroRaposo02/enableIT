@@ -96,6 +96,7 @@ Temos testes que fazem vários pedidos e várias aprovações em simultâneo par
 - A sessão fica num **cookie que o JavaScript da página não consegue ler** (`httpOnly`) e que o browser não envia a partir de outros sites (`SameSite=Strict`). No servidor, o cookie só viaja por HTTPS. A sessão dura 8 horas.
 - Tudo o que chega à API é validado: campos em falta ou vazios dão erro e não se grava nada. As mensagens de erro nunca mostram detalhes internos.
 - No servidor, **nenhum serviço abre portas**. Só se chega à aplicação pela rede privada, através do proxy. A base de dados e a API ficam numa rede interna, sem saída para a internet.
+- Quem pede uma chave **não vê quantas há livres**. É informação sobre as licenças da empresa, por isso só os administradores a veem. A API nem a envia aos outros perfis. Se não houver nenhuma livre, o pedido é recusado e a mensagem explica porquê.
 - Os segredos (palavra-passe da base de dados, segredo da sessão) estão num ficheiro `.env` que nunca vai para o repositório. No repositório só fica o `.env.example`, com valores de exemplo.
 
 ### Poucas dependências
@@ -126,6 +127,8 @@ A base de dados arranca com uma empresa fictícia, pensada para a demonstração
 | Marta Pinto | Suporte IT | Administrador | Helena Reis |
 
 Os emails seguem o padrão `nome.apelido@empresa.pt`.
+
+Há ainda quatro **contas de teste**, uma por papel, para experimentar sem estragar o guião: `responsavel@empresa.pt` (no topo, sem superior), e `colaborador@empresa.pt`, `tecnico@empresa.pt` e `admin@empresa.pt`, que respondem ao «Responsável Teste». Usam a mesma palavra-passe.
 
 Todo o software com licença precisa de aprovação. O histórico de novembro já mostra a hierarquia a funcionar: os pedidos da Ana e do Bruno foram aprovados pelo Rui, os da Carla e do Diogo pela Sara, e o pedido do próprio Rui pela Helena.
 

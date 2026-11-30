@@ -11,5 +11,5 @@ Uma captura de ecrã de cada passo do guião de demonstração, tirada pelo test
 | `05a-rui-aprovacoes.png`, `05b-ana-recebe-o-codigo.png` | O Rui aprova e a Ana vê o código |
 | `06a-marta-registos-recusas.png`, `06b-marta-revoga-acrobat.png` | A Marta vê a recusa e revoga o Acrobat |
 | `07a-tecnico-aprova-em-substituicao.png`, `07b-ana-com-o-pycharm.png` | O técnico aprova em substituição |
-| `08-carla-sem-chaves-sap.png` | O SAP GUI não tem chaves livres |
+| `08-carla-sem-chaves-sap.png` | A Carla pede o SAP GUI e é recusada: não há chaves livres |
 | `09-helena-recebe-logo.png` | A Helena recebe a chave logo |

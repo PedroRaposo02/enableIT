@@ -42,7 +42,7 @@ def test_rnf02_colaborador_nao_revoga(bd_teste):
 
 def test_uc09_utilizadores_com_responsavel_e_chaves_ativas(bd_teste):
     por_email = {u["email"]: u for u in marta().get("/api/admin/utilizadores").json()}
-    assert len(por_email) == 9
+    assert len(por_email) == 13
     ana = por_email["ana.silva@empresa.pt"]
     assert (ana["nome"], ana["departamento"], ana["perfil"], ana["responsavel"], ana["chaves_ativas"]) == (
         "Ana Silva", "Contabilidade", "Colaborador", "Rui Costa", 2,

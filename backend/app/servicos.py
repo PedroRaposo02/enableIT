@@ -198,7 +198,7 @@ def listar_motivos_de_rejeicao() -> list[dict]:
 
 
 def listar_software() -> list[dict]:
-    """Software disponível com as chaves livres (UC02, passo 2)."""
+    """Software disponível para pedir (UC02, passo 2), sem o n.º de chaves livres."""
     with bd.abrir_ligacao() as ligacao:
         return repositorio.listar_software_disponivel(ligacao)
 

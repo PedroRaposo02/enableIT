@@ -116,3 +116,26 @@ def test_rnf02_colaborador_numa_rota_de_admin_da_403(bd_teste):
 def test_rnf02_administrador_entra_na_rota_de_admin(bd_teste):
     resposta = cliente_admin_com_sessao_de("marta.pinto@empresa.pt").get("/so-admin")
     assert resposta.status_code == 200
+
+
+# --- Contas de teste (admin, responsável, colaborador e técnico) ---
+
+
+def test_contas_de_teste_entram_e_tem_a_hierarquia_certa(bd_teste):
+    perfis = {}
+    for email in ["admin", "responsavel", "colaborador", "tecnico"]:
+        cliente = TestClient(app)
+        assert entrar(cliente, f"{email}@empresa.pt").status_code == 200
+        perfis[email] = cliente.get("/api/auth/eu").json()
+    assert [perfis[e]["perfil"] for e in ["admin", "responsavel", "colaborador", "tecnico"]] == [
+        "Administrador", "Colaborador", "Colaborador", "Técnico",
+    ]
+    assert perfis["responsavel"]["e_responsavel"] is True
+
+
+def test_pedido_do_colaborador_de_teste_vai_para_o_responsavel_de_teste(bd_teste):
+    cliente = TestClient(app)
+    entrar(cliente, "colaborador@empresa.pt")
+    resposta = cliente.post("/api/pedidos", json={"id_software": "SW004", "justificacao": "Teste."})
+    assert resposta.json()["aprovador"] == "Responsável Teste"
+

@@ -39,7 +39,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | Ficheiro | O que verifica |
 |---|---|
 | `backend/tests/test_regras.py` | Cada regra sozinha, sem base de dados: RNG01 a RNG07 e RNG09, incluindo quem pode aprovar (o responsável, um técnico, um administrador, mas nunca o próprio) e os motivos que servem para rejeitar, e os limites (2 de 3 chaves passa, 3 de 3 recusa; uma chave expirada ou fora da validade nunca é entregue; o email `x@falsaempresa.pt` não passa por ser «parecido») |
-| `backend/tests/test_api_auth.py` | Entrar (UC01): login certo com cookie seguro, palavra-passe errada e email desconhecido com a mesma mensagem genérica, email de outro domínio (RNG07), campos em falta, rota protegida sem sessão (401), cookie falsificado, sair, e colaborador numa rota de administrador (403) |
+| `backend/tests/test_api_auth.py` | Entrar (UC01), também com as 4 contas de teste: login certo com cookie seguro, palavra-passe errada e email desconhecido com a mesma mensagem genérica, email de outro domínio (RNG07), campos em falta, rota protegida sem sessão (401), cookie falsificado, sair, e colaborador numa rota de administrador (403) |
 | `backend/tests/test_api_pedidos.py` | Pedir chave (UC02) com os passos 2, 3, 8 e 9 da demonstração: o pedido fica à espera do responsável, os pendentes contam para o limite, quem está no topo recebe logo, cada recusa fica gravada com o motivo certo. Também justificação vazia, software inexistente, a Ana a pedir duas chaves ao mesmo tempo quando só lhe falta uma, a lista de software, «As minhas chaves» e o histórico (só para o dono ou o administrador) |
 | `backend/tests/test_api_aprovacoes.py` | Aprovar e rejeitar (UC04) com os passos 5 e 7: o responsável vê e aprova, o técnico aprova em substituição, o filtro «Todos os pendentes» só para técnicos e administradores, outro colaborador não decide (403), ninguém decide o próprio pedido (RNG02), um pedido decidido não se decide outra vez (RNG01), a rejeição exige um motivo de rejeição (RNG03), e um pedido aprovado sem chaves livres fica rejeitado. E dois testes de concorrência: 6 aprovações ao mesmo tempo para 4 chaves livres, e dois aprovadores a decidir o mesmo pedido ao mesmo tempo |
 | `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): colaboradores e técnicos recebem 403 em todas as rotas de admin; utilizadores com o responsável e as chaves ativas; software com os totais (livres, em uso, expiradas); chaves com «em uso por»; registos ordenados, com cada filtro e com paginação; revogar (passo 6) liberta a chave, não se revoga duas vezes, e só com um motivo de revogação |
@@ -47,7 +47,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | `backend/tests/test_bd.py` | A base de dados: contagens dos dados de teste, calendário em português, palavras-passe em hash, a vista do estado atual, chaves livres, chaves estrangeiras, valores permitidos, e que a base recusa alterar ou apagar o histórico (RNF03) |
 | `backend/tests/test_api_saude.py` | A rota de saúde responde «ok», ou 503 quando a base de dados não responde |
 | `frontend/src/App.test.tsx` | O ecrã Entrar: aparece sem sessão, recusa um email sem `@` sem chamar a API e mostra a mensagem do RNG07. E os rótulos dos estados («Ativa», «Revogada», «Recusado») |
-| `frontend/src/paginas/PedirChave.test.tsx` | A página Pedir chave: diz que o pedido fica à espera do responsável, mostra o código com o botão Copiar (no topo da hierarquia), mostra a mensagem quando o pedido é recusado, não pede sem justificação e desativa o botão quando não há chaves ou o programa não precisa de chave |
+| `frontend/src/paginas/PedirChave.test.tsx` | A página Pedir chave: diz que o pedido fica à espera do responsável, mostra o código com o botão Copiar (no topo da hierarquia), mostra a mensagem quando o pedido é recusado, não pede sem justificação, não mostra as chaves livres e não tem botão para o software que não precisa de chave |
 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
 
@@ -84,7 +84,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 
 | Data | Parte | Resultado |
 |---|---|---|
-| 2026-11-30 | Backend (pytest) | 134 de 134 a passar (os de concorrência, também 10 vezes seguidas) |
+| 2026-11-30 | Backend (pytest) | 136 de 136 a passar (os de concorrência, também 10 vezes seguidas) |
 | 2026-11-30 | Frontend (Vitest) | 15 de 15 a passar |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 

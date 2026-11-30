@@ -9,17 +9,6 @@ import './PedirChave.css'
 // Resultado do último pedido: o código (entregue logo) ou o nome de quem vai aprovar.
 type Resultado = { software: string; codigo: string | null; aprovador: string | null }
 
-/**
- * Diz o que aparece na coluna «Chaves livres».
- * @param software - linha da lista de software.
- * @returns O número de chaves livres, ou a razão para não se poder pedir.
- */
-function textoChavesLivres(software: Software): string {
-  if (!software.requer_licenca) return 'Não precisa de chave'
-  if (software.chaves_livres === 0) return 'Sem chaves livres'
-  return String(software.chaves_livres)
-}
-
 /** Ecrã com a lista de software e o resultado do pedido (o código ou a recusa). */
 function PedirChave() {
   const [lista, setLista] = useState<Software[]>([])
@@ -54,7 +43,6 @@ function PedirChave() {
       setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível fazer o pedido.')
     } finally {
       setAEnviar(false)
-      carregarLista() // as chaves livres mudaram
     }
   }
 
@@ -101,7 +89,6 @@ function PedirChave() {
             <th>Software</th>
             <th>Fabricante</th>
             <th>Versão</th>
-            <th>Chaves livres</th>
             <th></th>
           </tr>
         </thead>
@@ -111,15 +98,15 @@ function PedirChave() {
               <td>{software.nome}</td>
               <td>{software.fabricante}</td>
               <td>{software.versao}</td>
-              <td>{textoChavesLivres(software)}</td>
               <td>
-                <button
-                  type="button"
-                  onClick={() => pedir(software)}
-                  disabled={aEnviar || !software.requer_licenca || software.chaves_livres === 0}
-                >
-                  Pedir chave
-                </button>
+                {/* RNG09: software gratuito não se pede. Quantas chaves livres há não se mostra (só ao admin). */}
+                {software.requer_licenca ? (
+                  <button type="button" onClick={() => pedir(software)} disabled={aEnviar}>
+                    Pedir chave
+                  </button>
+                ) : (
+                  'Não precisa de chave'
+                )}
               </td>
             </tr>
           ))}

@@ -9,9 +9,9 @@ afterEach(() => {
 })
 
 const LISTA = [
-  { id_software: 'SW004', nome: 'Visual Studio Professional', fabricante: 'Microsoft', versao: '2022', requer_licenca: true, chaves_livres: 3 },
-  { id_software: 'SW001', nome: 'SAP GUI', fabricante: 'SAP', versao: '7.70', requer_licenca: true, chaves_livres: 0 },
-  { id_software: 'SW006', nome: 'Notepad++', fabricante: 'Don Ho', versao: '8.8', requer_licenca: false, chaves_livres: 0 },
+  { id_software: 'SW004', nome: 'Visual Studio Professional', fabricante: 'Microsoft', versao: '2022', requer_licenca: true },
+  { id_software: 'SW001', nome: 'SAP GUI', fabricante: 'SAP', versao: '7.70', requer_licenca: true },
+  { id_software: 'SW006', nome: 'Notepad++', fabricante: 'Don Ho', versao: '8.8', requer_licenca: false },
 ]
 
 /** Simula a API: GET /software devolve a LISTA; POST /pedidos devolve o estado e o corpo dados. */
@@ -62,10 +62,11 @@ test('sem justificação não faz o pedido', async () => {
   expect(screen.getByRole('alert').textContent).toContain('justificação')
 })
 
-test('sem chaves livres ou sem precisar de chave, o botão fica desativado', async () => {
+test('não mostra as chaves livres; o software sem chave não tem botão', async () => {
   simularApi(201, {})
   render(<PedirChave />)
   const botoes = await screen.findAllByRole('button', { name: 'Pedir chave' })
-  expect(botoes.map((botao) => (botao as HTMLButtonElement).disabled)).toEqual([false, true, true])
+  expect(botoes).toHaveLength(2) // Visual Studio e SAP GUI; o Notepad++ não precisa de chave
   expect(screen.getByText('Não precisa de chave')).toBeTruthy()
+  expect(screen.queryByText(/chaves livres/i)).toBeNull()
 })

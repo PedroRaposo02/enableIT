@@ -16,7 +16,6 @@ export type Software = {
   fabricante: string
   versao: string | null
   requer_licenca: boolean
-  chaves_livres: number
 }
 
 /** Resposta de «Pedir chave»: fica à espera de aprovação, ou traz logo o código (topo da hierarquia). */
@@ -119,7 +118,7 @@ export function obterEu() {
   return pedido<Utilizador>('/auth/eu')
 }
 
-/** UC02, passo 2: software disponível com as chaves livres. */
+/** UC02, passo 2: software disponível (sem o n.º de chaves livres, que é só para administradores). */
 export function listarSoftware() {
   return pedido<Software[]>('/software')
 }

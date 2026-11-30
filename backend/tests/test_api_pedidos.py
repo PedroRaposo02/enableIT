@@ -137,15 +137,14 @@ def test_rng06_dois_pedidos_em_simultaneo_nao_passam_o_limite(bd_teste):
 # --- Consultas ---
 
 
-def test_software_lista_o_disponivel_com_as_chaves_livres(bd_teste):
+def test_software_lista_o_disponivel_sem_mostrar_as_chaves_livres(bd_teste):
     resposta = sessao_de("ana.silva@empresa.pt").get("/api/software")
     assert resposta.status_code == 200
     por_id = {s["id_software"]: s for s in resposta.json()}
     assert sorted(por_id) == ["SW001", "SW002", "SW003", "SW004", "SW005", "SW006"]  # sem o AutoCAD
-    assert por_id["SW001"]["chaves_livres"] == 0
-    assert por_id["SW002"]["chaves_livres"] == 1  # a L0022 está expirada
-    assert por_id["SW003"]["chaves_livres"] == 4
     assert por_id["SW006"]["requer_licenca"] is False
+    # Quantas chaves livres há é informação só para administradores.
+    assert all("chaves_livres" not in software for software in resposta.json())
 
 
 def test_uc03_as_minhas_chaves_mostra_os_pedidos_da_ana(bd_teste):

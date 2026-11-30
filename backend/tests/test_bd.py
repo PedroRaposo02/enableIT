@@ -16,7 +16,7 @@ from psycopg import sql
 @pytest.mark.parametrize(
     ("tabela", "total_esperado"),
     [
-        ("dim_utilizador", 9),
+        ("dim_utilizador", 13),  # 9 do guião + 4 contas de teste
         ("dim_software", 7),
         ("dim_licenca", 16),
         ("dim_motivo_recusa", 12),

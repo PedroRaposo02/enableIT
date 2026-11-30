@@ -39,6 +39,14 @@ INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id
     ('U003', 'Carla Mendes',   'carla.mendes@empresa.pt',   'Marketing',     'Colaborador',   'U011', crypt('Demo1234!', gen_salt('bf'))),
     ('U004', 'Diogo Ferreira', 'diogo.ferreira@empresa.pt', 'Marketing',     'Colaborador',   'U011', crypt('Demo1234!', gen_salt('bf')));
 
+-- Contas de teste, uma por papel, para experimentar a aplicação sem mexer nas pessoas do guião.
+-- O «Responsável Teste» está no topo (sem superior); os outros três respondem a ele.
+INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id_responsavel, palavra_passe_hash) VALUES
+    ('U102', 'Responsável Teste', 'responsavel@empresa.pt', 'Testes', 'Colaborador',   NULL,   crypt('Demo1234!', gen_salt('bf'))),
+    ('U101', 'Admin Teste',       'admin@empresa.pt',       'Testes', 'Administrador', 'U102', crypt('Demo1234!', gen_salt('bf'))),
+    ('U103', 'Colaborador Teste', 'colaborador@empresa.pt', 'Testes', 'Colaborador',   'U102', crypt('Demo1234!', gen_salt('bf'))),
+    ('U104', 'Técnico Teste',     'tecnico@empresa.pt',     'Testes', 'Técnico',       'U102', crypt('Demo1234!', gen_salt('bf')));
+
 -- ============================================================
 -- dim_software
 -- ============================================================

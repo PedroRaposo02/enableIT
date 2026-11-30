@@ -11,8 +11,9 @@ router = APIRouter(prefix="/api/software", tags=["software"])
     "",
     summary="Software disponível",
     description=(
-        "Lista o software com `disponivel = true`, com o número de chaves livres de cada um. "
-        "Se `requer_licenca` for false, o ecrã mostra «não precisa de chave» (RNG09). Exige sessão."
+        "Lista o software com `disponivel = true`. Não mostra quantas chaves livres há (é só para "
+        "administradores, em /api/admin/software). Se `requer_licenca` for false, o ecrã mostra "
+        "«não precisa de chave» (RNG09). Exige sessão."
     ),
 )
 def listar_software(utilizador: dict = Depends(seguranca.utilizador_atual)) -> list[dict]:

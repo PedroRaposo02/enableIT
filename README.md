@@ -9,7 +9,7 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 ## O que já funciona
 
 - Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
-- Ver o software disponível e quantas chaves livres há de cada um.
+- Ver o software que se pode pedir. Quantas chaves livres há de cada programa só o administrador vê.
 - Pedir uma chave. O pedido fica à espera da aprovação do responsável. Quem está no topo da hierarquia recebe o código logo.
 - Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves (contando as que estão à espera), já ter uma chave ou um pedido do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
 - Aprovar ou rejeitar pedidos na página «Aprovações». Quem aprova é o responsável do colaborador. Técnicos e administradores podem decidir qualquer pedido pendente, em substituição, com o filtro «Todos os pendentes».
@@ -53,7 +53,16 @@ Todos usam a palavra-passe **`Demo1234!`**.
 | Pedro Santos | pedro.santos@empresa.pt | Técnico | Aprova em substituição quando o responsável não está |
 | Marta Pinto | marta.pinto@empresa.pt | Administrador | Consulta tudo, revoga chaves e também pode aprovar em substituição |
 
-Há mais alguns utilizadores (os responsáveis das equipas, a diretora e um técnico). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
+Há mais alguns utilizadores (a Sara, responsável do Marketing, e os colegas Bruno e Diogo). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
+
+Para experimentar à vontade, sem estragar o guião, há também uma conta de teste por papel, todas com a mesma palavra-passe:
+
+| Email | Perfil | Responsável |
+|---|---|---|
+| responsavel@empresa.pt | Colaborador, responsável (topo, sem superior) | — |
+| colaborador@empresa.pt | Colaborador | Responsável Teste |
+| tecnico@empresa.pt | Técnico | Responsável Teste |
+| admin@empresa.pt | Administrador | Responsável Teste |
 
 ## Testes
 

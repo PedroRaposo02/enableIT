@@ -124,12 +124,10 @@ test('guião de demonstração', async ({ page }) => {
     await sair(page)
   })
 
-  await test.step('8. A Carla não consegue pedir o SAP GUI: não há chaves livres', async () => {
+  await test.step('8. A Carla pede o SAP GUI e é recusada: não há chaves livres', async () => {
     await entrar(page, 'carla.mendes@empresa.pt')
-    await page.getByRole('link', { name: 'Pedir chave' }).click()
-    const linha = page.getByRole('row', { name: /SAP GUI/ })
-    await expect(linha).toContainText('Sem chaves livres')
-    await expect(linha.getByRole('button', { name: 'Pedir chave' })).toBeDisabled()
+    await pedirChave(page, 'SAP GUI', 'Consultar dados de clientes.')
+    await expect(page.getByRole('alert')).toHaveText('Não há chaves disponíveis para este software.')
     await capturar(page, '08-carla-sem-chaves-sap')
     await sair(page)
   })
