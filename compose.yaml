@@ -41,7 +41,7 @@ services:
       JWT_SEGREDO: ${JWT_SEGREDO:?Falta JWT_SEGREDO no .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       EMPRESA_DOMINIO: ${EMPRESA_DOMINIO:-empresa.pt}
-      MAX_CHAVES_ATIVAS: ${MAX_CHAVES_ATIVAS:-3}
+      MAX_PEDIDOS_PENDENTES: ${MAX_PEDIDOS_PENDENTES:-3}
     depends_on:
       db:
         condition: service_healthy

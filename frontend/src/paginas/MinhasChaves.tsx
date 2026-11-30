@@ -22,7 +22,7 @@ export function rotuloEstado(estado: string, temCodigo: boolean): string {
 }
 
 /** Formata uma data ISO no formato português (dia/mês/ano). */
-function formatarData(iso: string): string {
+export function formatarData(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-PT')
 }
 

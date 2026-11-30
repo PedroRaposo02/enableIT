@@ -37,7 +37,8 @@ def recriar_bd_de_testes() -> None:
     Raises:
         psycopg.Error: se algum script SQL tiver um erro.
     """
-    with bd.abrir_ligacao() as ligacao:
+    # Ligação direta (fora do pool): o teste usa-a em autocommit, e não deve voltar ao pool assim.
+    with bd.ligacao_direta() as ligacao:
         # Apagar o schema public apaga tabelas, vistas, sequências e a extensão pgcrypto.
         ligacao.execute("DROP SCHEMA public CASCADE")
         ligacao.execute("CREATE SCHEMA public")
@@ -54,7 +55,7 @@ def bd_teste():
         consultar ou alterar dados diretamente.
     """
     recriar_bd_de_testes()
-    with bd.abrir_ligacao() as ligacao:
+    with bd.ligacao_direta() as ligacao:
         ligacao.autocommit = True
         yield ligacao
 

@@ -45,3 +45,31 @@
 .livre {
   color: #6b717c;
 }
+
+/* Ficha do utilizador: os dados em duas colunas (rótulo e valor). */
+.ficha {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--e1) var(--e6);
+  margin: 0 0 var(--e6);
+}
+
+.ficha dt {
+  color: var(--tinta-suave);
+}
+
+.ficha dd {
+  margin: 0;
+}
+
+.ficha-titulo {
+  margin: var(--e8) 0 var(--e3);
+  font-size: 1.0625rem;
+}
+
+.ficha-etiquetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--e4);
+  margin-bottom: var(--e4);
+}

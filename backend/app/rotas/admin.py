@@ -21,6 +21,16 @@ def utilizadores(admin: dict = Depends(seguranca.so_admin)) -> list[dict]:
 
 
 @router.get(
+    "/utilizadores/{id_utilizador}",
+    summary="Ficha de um utilizador",
+    description="Os dados do utilizador e todos os pedidos dele, com o código das chaves ativas. 404 se não existir.",
+)
+def ficha_utilizador(id_utilizador: str, admin: dict = Depends(seguranca.so_admin)) -> dict:
+    """Devolve a ficha do utilizador (para ver e revogar as chaves dele)."""
+    return servicos.obter_ficha_utilizador(id_utilizador)
+
+
+@router.get(
     "/software",
     summary="Software com totais",
     description="UC10. Todo o software (também o indisponível), com o total de chaves, as livres, as em uso e as expiradas.",

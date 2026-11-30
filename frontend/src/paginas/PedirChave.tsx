@@ -30,6 +30,17 @@ function ResultadoDoPedido({ resultado }: { resultado: Resultado }) {
   )
 }
 
+/**
+ * Diz porque é que um programa não se pode pedir agora, ou devolve null se se puder.
+ * @param software - linha da lista de software.
+ */
+function razaoParaNaoPedir(software: Software): string | null {
+  if (!software.requer_licenca) return 'Não precisa de chave' // RNG09
+  if (software.em_aberto === 'tem') return 'Já tem esta chave' // RNG04
+  if (software.em_aberto === 'pedido') return 'Já pediu: à espera de aprovação' // RNG04
+  return null
+}
+
 /** Ecrã com a escolha do programa, a justificação e o resultado do pedido. */
 function PedirChave() {
   const [lista, setLista] = useState<Software[]>([])
@@ -39,11 +50,13 @@ function PedirChave() {
   const [erro, setErro] = useState('')
   const [aEnviar, setAEnviar] = useState(false)
 
-  useEffect(() => {
+  function carregarLista() {
     listarSoftware()
       .then(setLista)
       .catch(() => setErro('Não foi possível carregar a lista de software. Recarregue a página.'))
-  }, [])
+  }
+
+  useEffect(carregarLista, [])
 
   async function pedir(evento: FormEvent) {
     evento.preventDefault()
@@ -58,6 +71,7 @@ function PedirChave() {
       setResultado({ software: escolhido.nome, codigo: resposta.codigo, aprovador: resposta.aprovador })
       setJustificacao('')
       setEscolhido(null)
+      carregarLista() // o programa acabado de pedir passa a «Já pediu»
     } catch (falha) {
       // Num 409, a mensagem é a da regra que recusou o pedido (ex.: limite de chaves).
       setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível fazer o pedido. Tente outra vez.')
@@ -79,23 +93,24 @@ function PedirChave() {
             <span className="passo-numero">1</span> Escolha o programa
           </legend>
           <div className="opcoes">
-            {lista.map((software) => (
-              <label key={software.id_software} className={software.requer_licenca ? 'opcao' : 'opcao opcao-gratis'}>
-                <input
-                  type="radio"
-                  name="software"
-                  value={software.id_software}
-                  checked={escolhido?.id_software === software.id_software}
-                  disabled={!software.requer_licenca}
-                  onChange={() => setEscolhido(software)}
-                />
-                <span className="opcao-nome">{software.nome}</span>
-                <span className="opcao-detalhe">
-                  {/* RNG09: o software gratuito não se pede. As chaves livres não se mostram (só ao admin). */}
-                  {software.requer_licenca ? `${software.fabricante}, versão ${software.versao}` : 'Não precisa de chave'}
-                </span>
-              </label>
-            ))}
+            {lista.map((software) => {
+              const razao = razaoParaNaoPedir(software)
+              return (
+                <label key={software.id_software} className={razao ? 'opcao opcao-indisponivel' : 'opcao'}>
+                  <input
+                    type="radio"
+                    name="software"
+                    value={software.id_software}
+                    checked={escolhido?.id_software === software.id_software}
+                    disabled={razao !== null}
+                    onChange={() => setEscolhido(software)}
+                  />
+                  <span className="opcao-nome">{software.nome}</span>
+                  {/* As chaves livres não se mostram (só ao admin). */}
+                  <span className="opcao-detalhe">{razao ?? `${software.fabricante}, versão ${software.versao}`}</span>
+                </label>
+              )
+            })}
           </div>
         </fieldset>
 

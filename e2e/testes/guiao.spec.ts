@@ -22,7 +22,11 @@ async function sair(page: Page) {
 
 /** Guarda uma captura de ecrã da página toda. */
 async function capturar(page: Page, nome: string) {
+  // Na captura da página toda, um cabeçalho fixo («sticky») aparecia a meio da imagem.
+  const cabecalho = page.locator('.cabecalho')
+  if (await cabecalho.count()) await cabecalho.evaluate((el) => (el.style.position = 'static'))
   await page.screenshot({ path: `capturas/${nome}.png`, fullPage: true })
+  if (await cabecalho.count()) await cabecalho.evaluate((el) => (el.style.position = ''))
 }
 
 /** Na página «Pedir chave»: escolhe o programa (passo 1), escreve a justificação (passo 2) e pede. */
@@ -60,10 +64,12 @@ test('guião de demonstração', async ({ page }) => {
     await capturar(page, '02-ana-pede-visual-studio')
   })
 
-  await test.step('3. Pede o PyCharm e é recusada pelo limite', async () => {
-    await pedirChave(page, 'PyCharm Professional', 'Scripts de automação.')
-    await expect(page.getByRole('alert')).toContainText('limite de 3 chaves')
-    await capturar(page, '03-ana-recusada-por-limite')
+  await test.step('3. O ecrã não a deixa pedir outra vez o que já pediu ou já tem', async () => {
+    await page.getByRole('link', { name: 'Pedir chave' }).click()
+    await expect(page.getByRole('radio', { name: /Visual Studio Professional/ })).toBeDisabled()
+    await expect(page.getByText('Já pediu: à espera de aprovação')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /Power BI Pro/ })).toBeDisabled()
+    await capturar(page, '03-ana-ve-o-que-ja-pediu')
     await sair(page)
   })
 
@@ -83,7 +89,8 @@ test('guião de demonstração', async ({ page }) => {
     await aprovar(page, 'Ana Silva')
     await sair(page)
     await entrar(page, 'ana.silva@empresa.pt')
-    await expect(linhaDaChave(page, 'Visual Studio Professional')).toContainText('Ativa')
+    // Há duas linhas do Visual Studio: o pedido aprovado e a repetição recusada no passo 3.
+    await expect(linhaDaChave(page, 'Visual Studio Professional').filter({ hasText: 'Ativa' })).toBeVisible()
     const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
     await etiqueta.getByRole('button', { name: 'Mostrar' }).click()
     await expect(etiqueta).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
@@ -91,19 +98,21 @@ test('guião de demonstração', async ({ page }) => {
     await sair(page)
   })
 
-  await test.step('6. A Marta vê a recusa e revoga o Acrobat da Ana', async () => {
+  await test.step('6. A Marta vê a aprovação nos registos e revoga o Acrobat na ficha da Ana', async () => {
     await entrar(page, 'marta.pinto@empresa.pt')
     await expect(page.getByRole('heading', { name: 'Administração' })).toBeVisible()
     await page.getByRole('link', { name: 'Registos de atividade' }).click()
-    await page.getByLabel('Estado').selectOption('Rejeitado')
-    await expect(page.getByRole('row', { name: /Limite de chaves ativas atingido/ })).toContainText('Ana Silva')
-    await capturar(page, '06a-marta-registos-recusas')
-    await page.getByRole('link', { name: 'Chaves', exact: true }).click()
-    await page.getByRole('row', { name: /L0020/ }).getByRole('button', { name: 'Revogar' }).click()
+    await page.getByLabel('Colaborador').selectOption({ label: 'Ana Silva' })
+    await page.getByLabel('Estado').selectOption('Concluído')
+    await expect(page.getByRole('row', { name: /Visual Studio Professional/ })).toContainText('Rui Costa')
+    await capturar(page, '06a-marta-registos-da-ana')
+    await page.getByRole('link', { name: 'Utilizadores' }).click()
+    await page.getByRole('link', { name: 'Ana Silva' }).click()
+    await page.getByRole('article', { name: 'Adobe Acrobat Pro' }).getByRole('button', { name: 'Revogar' }).click()
     await page.getByLabel('Motivo').selectOption({ label: 'Já não precisa do software' })
-    await page.getByRole('button', { name: 'Revogar a chave de Ana Silva' }).click()
-    await expect(page.getByRole('status')).toContainText('L0020 revogada')
-    await capturar(page, '06b-marta-revoga-acrobat')
+    await page.getByRole('button', { name: 'Revogar a chave do Adobe Acrobat Pro' }).click()
+    await expect(page.getByRole('status')).toContainText('revogada')
+    await capturar(page, '06b-marta-revoga-na-ficha-da-ana')
     await sair(page)
   })
 
@@ -132,10 +141,22 @@ test('guião de demonstração', async ({ page }) => {
     await sair(page)
   })
 
-  await test.step('9. A Helena (topo) recebe o código logo', async () => {
+  await test.step('9. A Carla faz 3 pedidos e o 4.º é recusado pelo limite de pedidos à espera', async () => {
+    await entrar(page, 'carla.mendes@empresa.pt')
+    for (const software of ['Adobe Acrobat Pro', 'Power BI Pro', 'Visual Studio Professional']) {
+      await pedirChave(page, software, 'Campanha de dezembro.')
+      await expect(page.getByRole('status')).toContainText('à espera da aprovação de Sara Nunes')
+    }
+    await pedirChave(page, 'PyCharm Professional', 'Campanha de dezembro.')
+    await expect(page.getByRole('alert')).toContainText('3 pedidos à espera de aprovação')
+    await capturar(page, '09-carla-limite-de-pedidos')
+    await sair(page)
+  })
+
+  await test.step('10. A Helena (topo) recebe o código logo', async () => {
     await entrar(page, 'helena.reis@empresa.pt')
     await pedirChave(page, 'Power BI Pro', 'Painel da direção.')
     await expect(page.getByRole('status')).toContainText('A sua chave do Power BI Pro')
-    await capturar(page, '09-helena-recebe-logo')
+    await capturar(page, '10-helena-recebe-logo')
   })
 })

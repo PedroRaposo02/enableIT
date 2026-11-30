@@ -3,6 +3,8 @@ fastapi==0.165.0
 uvicorn==0.55.0
 pydantic==2.14.4
 psycopg[binary]==3.3.9
+# Pool de ligações: reutiliza as ligações em vez de abrir uma por pedido (ver docs/testes.md).
+psycopg-pool==3.3.3
 # Autenticação: hash das palavras-passe e token da sessão.
 bcrypt==5.0.0
 PyJWT==2.15.1

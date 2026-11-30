@@ -19,7 +19,7 @@ from app.regras import (
     verificar_nao_e_o_proprio_pedido,
     verificar_pedido_pendente,
     verificar_email_da_empresa,
-    verificar_limite_chaves,
+    verificar_limite_pedidos_pendentes,
     verificar_sem_pedido_em_aberto_do_software,
     verificar_software_pedivel,
 )
@@ -80,18 +80,18 @@ def test_rng04_recusa_quando_ja_tem_pedido_em_aberto_do_software():
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG04", "M02")
 
 
-# --- RNG06: limite de chaves ativas ---
+# --- RNG06: limite de pedidos à espera de aprovação (as chaves ativas não têm limite) ---
 
 
-def test_rng06_aceita_quando_tem_2_de_3_chaves_ativas():
-    verificar_limite_chaves(2, 3)
+def test_rng06_aceita_quando_tem_2_pedidos_a_espera():
+    verificar_limite_pedidos_pendentes(2, 3)
 
 
-def test_rng06_recusa_quando_atinge_limite_de_chaves_ativas():
+def test_rng06_recusa_quando_atinge_o_limite_de_pedidos_a_espera():
     with pytest.raises(RegraVioladaErro) as erro:
-        verificar_limite_chaves(3, 3)
+        verificar_limite_pedidos_pendentes(3, 3)
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG06", "M01")
-    assert "3" in erro.value.mensagem
+    assert "3 pedidos à espera" in erro.value.mensagem
 
 
 # --- RNG05: só se entrega uma chave Ativa, dentro da validade e livre ---

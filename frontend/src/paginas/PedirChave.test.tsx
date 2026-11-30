@@ -9,9 +9,11 @@ afterEach(() => {
 })
 
 const LISTA = [
-  { id_software: 'SW004', nome: 'Visual Studio Professional', fabricante: 'Microsoft', versao: '2022', requer_licenca: true },
-  { id_software: 'SW001', nome: 'SAP GUI', fabricante: 'SAP', versao: '7.70', requer_licenca: true },
-  { id_software: 'SW006', nome: 'Notepad++', fabricante: 'Don Ho', versao: '8.8', requer_licenca: false },
+  { id_software: 'SW004', nome: 'Visual Studio Professional', fabricante: 'Microsoft', versao: '2022', requer_licenca: true, em_aberto: null },
+  { id_software: 'SW001', nome: 'SAP GUI', fabricante: 'SAP', versao: '7.70', requer_licenca: true, em_aberto: null },
+  { id_software: 'SW006', nome: 'Notepad++', fabricante: 'Don Ho', versao: '8.8', requer_licenca: false, em_aberto: null },
+  { id_software: 'SW003', nome: 'Power BI Pro', fabricante: 'Microsoft', versao: '2.137', requer_licenca: true, em_aberto: 'tem' },
+  { id_software: 'SW005', nome: 'PyCharm Professional', fabricante: 'JetBrains', versao: '2025.3', requer_licenca: true, em_aberto: 'pedido' },
 ]
 
 /** Simula a API: GET /software devolve a LISTA; POST /pedidos devolve o estado e o corpo dados. */
@@ -72,4 +74,14 @@ test('não mostra as chaves livres; o software sem chave não se pode escolher',
   expect(notepad.disabled).toBe(true)
   expect(screen.getByText('Não precisa de chave')).toBeTruthy()
   expect(screen.queryByText(/chaves livres/i)).toBeNull()
+})
+
+test('o que já tem ou já pediu não se pode escolher outra vez (RNG04)', async () => {
+  simularApi(201, {})
+  render(<PedirChave />)
+  const powerBi = (await screen.findByRole('radio', { name: /Power BI Pro/ })) as HTMLInputElement
+  const pycharm = screen.getByRole('radio', { name: /PyCharm Professional/ }) as HTMLInputElement
+  expect([powerBi.disabled, pycharm.disabled]).toEqual([true, true])
+  expect(screen.getByText('Já tem esta chave')).toBeTruthy()
+  expect(screen.getByText('Já pediu: à espera de aprovação')).toBeTruthy()
 })

@@ -93,8 +93,8 @@ INSERT INTO dim_licenca (id_licenca, id_software, codigo, estado, data_fim_valid
 -- ============================================================
 INSERT INTO dim_motivo_recusa (id_motivo_recusa, motivo, categoria) VALUES
     -- Recusas automáticas das regras do UC02 (RNG06, RNG04, RNG05, RNG09).
-    ('M01', 'Limite de chaves ativas atingido',               'Regra automática'),
-    ('M02', 'Já tem uma chave ativa para este software',      'Regra automática'),
+    ('M01', 'Limite de pedidos à espera de aprovação atingido', 'Regra automática'),
+    ('M02', 'Já tem uma chave ou um pedido em aberto deste software', 'Regra automática'),
     ('M03', 'Sem chaves disponíveis para este software',      'Regra automática'),
     ('M04', 'Software indisponível ou sem chave',             'Regra automática'),
     -- Revogação pelo administrador (UC11, RNG08).

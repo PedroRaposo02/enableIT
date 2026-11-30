@@ -19,21 +19,21 @@ Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que
 
 ## Como funciona, visto pelo utilizador
 
-**A Ana, colaboradora da Contabilidade**, abre a aplicação e entra com `ana.silva@empresa.pt`. Vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escreve para que precisa do Visual Studio e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui, o responsável dela. Se a seguir tentar pedir o PyCharm, o sistema recusa e explica porquê: entre chaves e pedidos à espera, já chegou às 3.
+**A Ana, colaboradora da Contabilidade**, abre a aplicação e entra com `ana.silva@empresa.pt`. Vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escreve para que precisa do Visual Studio e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui, o responsável dela. Se voltar a «Pedir chave», o Visual Studio já aparece bloqueado, com «Já pediu: à espera de aprovação», e o mesmo acontece aos programas de que já tem chave. Assim nem chega a fazer um pedido que ia ser recusado.
 
 **O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e carrega em «Aprovar». Nesse momento, o sistema entrega a chave e a Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Se o Rui não concordar, rejeita e escolhe um motivo (por exemplo, «Já existe alternativa aprovada»).
 
 **O Pedro, técnico do Suporte IT**, entra em ação quando o Rui está de férias. Na mesma página, liga o filtro «Todos os pendentes» e decide o pedido em vez dele. Este filtro fica à parte de propósito, para os técnicos e administradores não terem a página cheia de pedidos que não lhes dizem respeito.
 
-**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (com o responsável e quantas chaves cada um tem), o software (com quantas chaves há, livres, em uso e expiradas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas, com filtros. Se a Ana já não precisar do Acrobat, a Marta carrega em «Revogar» na chave dela, escolhe o motivo e confirma. A chave volta logo a ficar livre para outra pessoa, e a Ana passa a vê-la como «Revogada».
+**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (com o responsável e quantas chaves cada um tem; o nome de cada um abre a **ficha da pessoa**, com as chaves e todos os pedidos dela), o software (com quantas chaves há, livres, em uso e expiradas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas, com filtros. Se a Ana já não precisar do Acrobat, a Marta abre a ficha da Ana (ou a página «Chaves»), carrega em «Revogar» na chave dela, escolhe o motivo e confirma. A chave volta logo a ficar livre para outra pessoa, e a Ana passa a vê-la como «Revogada».
 
 ## As regras
 
 Quando alguém pede uma chave, o sistema verifica as regras sempre por esta ordem e para na primeira que falhar:
 
 1. **O programa pode ser pedido?** Tem de estar disponível e de precisar de chave. O Notepad++, por exemplo, é gratuito e aparece com a indicação «não precisa de chave». (RNG09)
-2. **Já tem um pedido deste programa em aberto?** Ninguém pode ter duas chaves do mesmo software, nem um pedido à espera de um programa de que já tem chave. (RNG04)
-3. **Já chegou ao limite?** Cada pessoa pode ter no máximo 3 chaves, contando as que já tem e os pedidos à espera de aprovação. Se os pedidos à espera não contassem, alguém podia pedir dez de uma vez. O número está numa configuração e pode mudar. (RNG06)
+2. **Já tem um pedido deste programa em aberto?** Ninguém pode ter duas chaves do mesmo software, nem pedir outra vez o que já pediu. O ecrã «Pedir chave» já mostra esses programas bloqueados, com a razão; a API confirma na mesma. (RNG04)
+3. **Já tem 3 pedidos à espera?** Cada pessoa pode ter as chaves de que precisar, mas só 3 pedidos à espera de aprovação de cada vez. Assim ninguém enche a lista do responsável com dez pedidos de uma vez. O número está numa configuração e pode mudar. (RNG06)
 4. **Há uma chave livre?** Tem de existir uma chave ativa, dentro da validade e que ninguém esteja a usar. (RNG05)
 
 Se tudo passar, o pedido **fica à espera da aprovação** do responsável (RNG01). Só quem está no topo da hierarquia, sem responsável, recebe a chave logo.
@@ -79,11 +79,15 @@ O modelo em estrela da PL04 guarda **uma linha por cada alteração** de um pedi
 
 Uma consequência interessante: a base de dados nunca guarda «esta chave está ocupada». Isso calcula-se a partir dos pedidos. Uma chave está em uso se o pedido mais recente que a tem estiver concluído. Quando a chave é revogada, entra uma linha nova sem chave, e ela fica livre sozinha.
 
+### Ligações à base de dados
+
+As ligações ao PostgreSQL ficam abertas num pequeno **pool** (entre 2 e 10) e cada pedido pede uma emprestada. Começámos por abrir uma ligação nova em cada pedido, que é o mais simples, mas o servidor onde a aplicação vai correr tem pouca memória livre, e abrir uma ligação nova chegou a demorar mais de 3 segundos. Com o pool, isso só acontece quando a aplicação arranca. A história completa está em [testes.md](testes.md).
+
 ### Dois pedidos ao mesmo tempo
 
-E se dois pedidos da última chave do Power BI forem aprovados no mesmo segundo? Se a Ana carregar duas vezes seguidas e passar o limite? Se o Rui e o técnico aprovarem o mesmo pedido ao mesmo tempo? Tratámos disto com cuidado. Ao pedir e ao aprovar, o sistema faz duas coisas, sempre por esta ordem:
+E se dois pedidos da última chave do Power BI forem aprovados no mesmo segundo? Se a Ana carregar duas vezes seguidas no mesmo pedido? Se o Rui e o técnico aprovarem o mesmo pedido ao mesmo tempo? Tratámos disto com cuidado. Ao pedir e ao aprovar, o sistema faz duas coisas, sempre por esta ordem:
 
-- **Tranca a linha do colaborador.** Tudo o que mexe nos pedidos da mesma pessoa espera pela vez. O limite de 3 nunca é ultrapassado e um pedido nunca é decidido duas vezes.
+- **Tranca a linha do colaborador.** Tudo o que mexe nos pedidos da mesma pessoa espera pela vez. Não passa dois pedidos do mesmo programa, não passa o limite de 3 pedidos à espera, e um pedido nunca é decidido duas vezes.
 - **Tranca a linha do software.** A escolha da chave de um programa também é feita um de cada vez, e cada um já vê a chave que o anterior entregou. Duas pessoas nunca recebem a mesma chave.
 
 O trancamento usa `FOR NO KEY UPDATE`, não o `FOR UPDATE` mais conhecido. O `FOR UPDATE` também bloqueava a verificação das chaves estrangeiras quando se grava um pedido, e isso provocou um *deadlock* nos testes. Começámos por trancar a própria chave com `SKIP LOCKED`, mas percebemos que, no modo normal do PostgreSQL, isso podia deixar escapar uma chave já entregue por outra transação. Os dois problemas estão contados em [testes.md](testes.md).
@@ -113,7 +117,7 @@ Algumas escolhas:
 
 ### Poucas dependências
 
-Tentámos usar o mínimo possível de bibliotecas, para haver menos coisas a aprender e a explicar. No backend usamos o FastAPI, o psycopg (PostgreSQL), o bcrypt e o PyJWT. Para os testes, o pytest e o httpx2, de que o FastAPI precisa para testar a API. No frontend usamos o React, o React Router e o Vite, sem bibliotecas de componentes. Para os testes, o Vitest e a Testing Library. Todas as versões estão fixadas, para a aplicação se comportar igual em todos os computadores.
+Tentámos usar o mínimo possível de bibliotecas, para haver menos coisas a aprender e a explicar. No backend usamos o FastAPI, o psycopg (PostgreSQL) e o seu pool de ligações (`psycopg_pool`), o bcrypt e o PyJWT. Para os testes, o pytest e o httpx2, de que o FastAPI precisa para testar a API. No frontend usamos o React, o React Router e o Vite, sem bibliotecas de componentes. Para os testes, o Vitest e a Testing Library. Todas as versões estão fixadas, para a aplicação se comportar igual em todos os computadores.
 
 Algumas escolhas pequenas que parecem estranhas, e porque as fizemos:
 
@@ -160,13 +164,14 @@ Todo o software com licença precisa de aprovação. O histórico de novembro j�
 
 1. A Ana entra. Tem 2 chaves ativas (Power BI e Acrobat).
 2. Pede o Visual Studio. O pedido fica **à espera da aprovação** do Rui.
-3. Pede o PyCharm e é recusada: chegou ao **limite** (2 chaves + 1 pedido à espera).
+3. Volta a «Pedir chave»: o Visual Studio aparece **bloqueado** («Já pediu»), tal como o Power BI e o Acrobat («Já tem esta chave»).
 4. Tenta entrar com `ana@gmail.com` e é recusada: **tem de usar o email da empresa**.
 5. O Rui entra, abre «Aprovações» e **aprova** o Visual Studio. A Ana passa a ver o código.
-6. A Marta (administradora) entra, vê a recusa nos registos de atividade e **revoga** o Acrobat da Ana.
-7. A Ana pede outra vez o PyCharm. O Rui não está, por isso o Pedro (técnico) abre «Aprovações», liga «Todos os pendentes» e **aprova em substituição**. A Ana recebe o código.
+6. A Marta (administradora) entra, vê nos registos de atividade a aprovação do Rui, abre a **ficha da Ana** e **revoga** o Acrobat.
+7. A Ana pede o PyCharm. O Rui não está, por isso o Pedro (técnico) abre «Aprovações», liga «Todos os pendentes» e **aprova em substituição**. A Ana recebe o código.
 8. A Carla pede o SAP GUI e é recusada: **não há chaves disponíveis**.
-9. A Helena, no topo da hierarquia, pede o Power BI e **recebe o código logo**, sem aprovação.
+9. A Carla pede o Acrobat, o Power BI e o Visual Studio, que ficam à espera da Sara. Ao pedir o PyCharm, é recusada: **já tem 3 pedidos à espera**.
+10. A Helena, no topo da hierarquia, pede o Power BI e **recebe o código logo**, sem aprovação.
 
 No guião original, o passo da falta de chaves era do Bruno. Mas o Bruno já tem uma chave do SAP, e o sistema recusa-o antes por esse motivo («já tem uma chave deste software»). Trocámos para a Carla, que não tem nenhuma, para a demonstração mostrar mesmo a falta de chaves.
 

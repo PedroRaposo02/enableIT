@@ -11,10 +11,10 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 - Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
 - Ver o software que se pode pedir. Quantas chaves livres há de cada programa só o administrador vê.
 - Pedir uma chave. O pedido fica à espera da aprovação do responsável. Quem está no topo da hierarquia recebe o código logo.
-- Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves (contando as que estão à espera), já ter uma chave ou um pedido do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
+- Ser recusado com uma mensagem clara quando uma regra não deixa: já ter uma chave ou um pedido do mesmo programa, ter já 3 pedidos à espera de aprovação, não haver chaves livres, ou o programa não precisar de chave. Chaves ativas pode ter as que precisar.
 - Aprovar ou rejeitar pedidos na página «Aprovações». Quem aprova é o responsável do colaborador. Técnicos e administradores podem decidir qualquer pedido pendente, em substituição, com o filtro «Todos os pendentes».
 - Ver «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
-- Na «Administração» (só administradores): consultar os utilizadores, o software com os totais de chaves, todas as chaves com quem as está a usar, e os registos de atividade, com filtros por pessoa, programa, estado e datas.
+- Na «Administração» (só administradores): consultar os utilizadores (cada um com uma ficha, onde se veem e revogam as chaves dessa pessoa), o software com os totais de chaves, todas as chaves com quem as está a usar, e os registos de atividade, com filtros por pessoa, programa, estado e datas.
 - Revogar uma chave, com um motivo. A chave fica logo livre para outra pessoa.
 
 ## Como pôr a correr
@@ -46,9 +46,9 @@ Todos usam a palavra-passe **`Demo1234!`**.
 
 | Quem | Email | Perfil | Para que serve na demonstração |
 |---|---|---|---|
-| Ana Silva | ana.silva@empresa.pt | Colaborador | Começa com 2 chaves (Power BI e Acrobat) e chega ao limite |
+| Ana Silva | ana.silva@empresa.pt | Colaborador | Começa com 2 chaves (Power BI e Acrobat) e pede mais |
 | Rui Costa | rui.costa@empresa.pt | Colaborador, responsável da Contabilidade | Aprova os pedidos da Ana e do Bruno |
-| Carla Mendes | carla.mendes@empresa.pt | Colaborador | Pede o SAP GUI e fica sem chave, porque já não há livres |
+| Carla Mendes | carla.mendes@empresa.pt | Colaborador | Fica sem SAP GUI, porque não há chaves livres, e chega ao limite de 3 pedidos à espera |
 | Helena Reis | helena.reis@empresa.pt | Colaborador, topo da hierarquia | Recebe as chaves logo, sem aprovação, e aprova os pedidos dos responsáveis |
 | Pedro Santos | pedro.santos@empresa.pt | Técnico | Aprova em substituição quando o responsável não está |
 | Marta Pinto | marta.pinto@empresa.pt | Administrador | Consulta tudo, revoga chaves e também pode aprovar em substituição |
@@ -108,6 +108,7 @@ Só o contentor do frontend (`enableit-frontend`, porta 80) fica ligado à rede 
 - [Sobre o projeto](docs/sobre-o-projeto.md): o problema, o que a aplicação faz, as regras e as decisões que tomámos
 - [Modelo de dados](docs/modelo-dados.md): as tabelas e o diagrama
 - [Testes](docs/testes.md): como testamos e o que correu mal pelo caminho
+- [Vídeos](docs/videos/README.md): um vídeo curto de cada funcionalidade, gravado no browser
 
 ## Licença
 

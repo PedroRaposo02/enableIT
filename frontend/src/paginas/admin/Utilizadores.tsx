@@ -1,5 +1,6 @@
 // Administração · Utilizadores (camada de apresentação), UC09.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { listarUtilizadoresAdmin, type UtilizadorAdmin } from '../../api.ts'
 
 /** Tabela com todos os utilizadores, o responsável e as chaves ativas. */
@@ -30,7 +31,9 @@ function Utilizadores() {
       <tbody>
         {lista.map((u) => (
           <tr key={u.id_utilizador}>
-            <td>{u.nome}</td>
+            <td>
+              <Link to={u.id_utilizador}>{u.nome}</Link>
+            </td>
             <td>{u.email}</td>
             <td>{u.departamento}</td>
             <td>{u.perfil}</td>

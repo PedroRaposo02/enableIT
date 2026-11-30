@@ -48,9 +48,11 @@ def aplicar_regras(ligacao, id_colaborador: str, software: dict, id_pedido: int 
         RegraVioladaErro: a primeira regra que falhar.
     """
     regras.verificar_software_pedivel(software)  # RNG09
-    em_aberto = repositorio.listar_software_em_aberto(ligacao, id_colaborador, id_pedido)
-    regras.verificar_sem_pedido_em_aberto_do_software(em_aberto, software["id_software"])  # RNG04
-    regras.verificar_limite_chaves(len(em_aberto), config.MAX_CHAVES_ATIVAS)  # RNG06
+    em_aberto = repositorio.listar_pedidos_em_aberto(ligacao, id_colaborador, id_pedido)
+    softwares_em_aberto = [p["id_software"] for p in em_aberto]
+    regras.verificar_sem_pedido_em_aberto_do_software(softwares_em_aberto, software["id_software"])  # RNG04
+    pendentes = sum(1 for p in em_aberto if p["estado"] == "Pendente de aprovação")
+    regras.verificar_limite_pedidos_pendentes(pendentes, config.MAX_PEDIDOS_PENDENTES)  # RNG06
     livres = repositorio.listar_licencas_livres(ligacao, software["id_software"])
     return regras.escolher_licenca_livre(livres, date.today())  # RNG05
 
@@ -197,10 +199,10 @@ def listar_motivos_de_rejeicao() -> list[dict]:
         return repositorio.listar_motivos_por_categoria(ligacao, list(regras.CATEGORIAS_DE_REJEICAO))
 
 
-def listar_software() -> list[dict]:
-    """Software disponível para pedir (UC02, passo 2), sem o n.º de chaves livres."""
+def listar_software(id_colaborador: str) -> list[dict]:
+    """Software disponível para pedir (UC02, passo 2), com o que o colaborador já tem ou já pediu."""
     with bd.abrir_ligacao() as ligacao:
-        return repositorio.listar_software_disponivel(ligacao)
+        return repositorio.listar_software_disponivel(ligacao, id_colaborador)
 
 
 def listar_meus_pedidos(id_colaborador: str) -> list[dict]:
@@ -264,6 +266,20 @@ def listar_utilizadores() -> list[dict]:
     """UC09: utilizadores com o responsável e o n.º de chaves ativas."""
     with bd.abrir_ligacao() as ligacao:
         return repositorio.listar_utilizadores(ligacao)
+
+
+def obter_ficha_utilizador(id_utilizador: str) -> dict:
+    """Ficha de um utilizador para o administrador: os dados e todos os pedidos (com as chaves ativas).
+
+    Raises:
+        HTTPException 404: se o utilizador não existir.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        # São poucos utilizadores: reaproveita-se a lista do UC09 em vez de outra query.
+        utilizador = next((u for u in repositorio.listar_utilizadores(ligacao) if u["id_utilizador"] == id_utilizador), None)
+        if utilizador is None:
+            raise HTTPException(status_code=404, detail="Esse utilizador não existe.")
+        return {"utilizador": utilizador, "pedidos": repositorio.listar_pedidos_do_colaborador(ligacao, id_utilizador)}
 
 
 def listar_software_admin() -> list[dict]:

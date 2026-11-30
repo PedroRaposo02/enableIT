@@ -70,19 +70,22 @@ def verificar_sem_pedido_em_aberto_do_software(softwares_em_aberto: list[str], i
         )
 
 
-def verificar_limite_chaves(pedidos_em_aberto: int, maximo: int) -> None:
-    """RNG06: limite de chaves por colaborador (ativas e à espera de aprovação).
+def verificar_limite_pedidos_pendentes(pedidos_pendentes: int, maximo: int) -> None:
+    """RNG06: limite de pedidos à espera de aprovação por colaborador.
+
+    As chaves ativas não têm limite: o que se limita são os pedidos novos em espera.
 
     Args:
-        pedidos_em_aberto: quantas chaves ativas e pedidos pendentes o colaborador tem agora.
-        maximo: o limite (MAX_CHAVES_ATIVAS, por omissão 3).
+        pedidos_pendentes: quantos pedidos do colaborador estão à espera de aprovação.
+        maximo: o limite (MAX_PEDIDOS_PENDENTES, por omissão 3).
 
     Raises:
         RegraVioladaErro: com o motivo M01, se já tiver chegado ao limite.
     """
-    if pedidos_em_aberto >= maximo:
+    if pedidos_pendentes >= maximo:
         raise RegraVioladaErro(
-            "RNG06", "M01", f"Atingiu o limite de {maximo} chaves (ativas ou à espera de aprovação)."
+            "RNG06", "M01",
+            f"Já tem {maximo} pedidos à espera de aprovação. Espere que sejam decididos para pedir mais.",
         )
 
 

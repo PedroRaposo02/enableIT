@@ -8,6 +8,7 @@ import Cabecalho from './componentes/Cabecalho.tsx'
 import Chaves from './paginas/admin/Chaves.tsx'
 import Registos from './paginas/admin/Registos.tsx'
 import Software from './paginas/admin/Software.tsx'
+import FichaDoUtilizador from './paginas/admin/Utilizador.tsx'
 import Utilizadores from './paginas/admin/Utilizadores.tsx'
 import Administracao from './paginas/Administracao.tsx'
 import Aprovacoes from './paginas/Aprovacoes.tsx'
@@ -49,6 +50,7 @@ function App() {
             <Route path="/admin" element={<Administracao />}>
               <Route index element={<Navigate to="utilizadores" replace />} />
               <Route path="utilizadores" element={<Utilizadores />} />
+              <Route path="utilizadores/:idUtilizador" element={<FichaDoUtilizador />} />
               <Route path="software" element={<Software />} />
               <Route path="chaves" element={<Chaves />} />
               <Route path="registos" element={<Registos />} />

@@ -159,3 +159,29 @@ def test_rng08_pedido_recusado_nao_tem_chave_para_revogar(bd_teste):
 
 def test_revogar_pedido_que_nao_existe_da_404(bd_teste):
     assert revogar(marta(), 9999).status_code == 404
+
+
+# --- Ficha do utilizador ---
+
+
+def test_ficha_do_utilizador_mostra_os_dados_e_os_pedidos(bd_teste):
+    ficha = marta().get("/api/admin/utilizadores/U001").json()
+    assert (ficha["utilizador"]["nome"], ficha["utilizador"]["responsavel"]) == ("Ana Silva", "Rui Costa")
+    pedidos = {p["id_pedido"]: p for p in ficha["pedidos"]}
+    assert sorted(pedidos) == [1024, 1027]
+    assert pedidos[1024]["codigo"] == "MGWTE-UWLSS-EA4S4-ADGRB"
+
+
+def test_ficha_de_utilizador_que_nao_existe_da_404(bd_teste):
+    assert marta().get("/api/admin/utilizadores/U999").status_code == 404
+
+
+def test_rnf02_colaborador_nao_ve_a_ficha_de_outro(bd_teste):
+    assert sessao_de("ana.silva@empresa.pt").get("/api/admin/utilizadores/U002").status_code == 403
+
+
+def test_chaves_trazem_o_id_de_quem_as_usa(bd_teste):
+    por_id = {l["id_licenca"]: l for l in marta().get("/api/admin/licencas").json()}
+    assert por_id["L0042"]["id_utilizador"] == "U001"
+    assert por_id["L0050"]["id_utilizador"] is None
+

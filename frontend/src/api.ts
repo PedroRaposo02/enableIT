@@ -16,6 +16,7 @@ export type Software = {
   fabricante: string
   versao: string | null
   requer_licenca: boolean
+  em_aberto: 'tem' | 'pedido' | null // RNG04: já tem a chave, ou já a pediu e está à espera
 }
 
 /** Resposta de «Pedir chave»: fica à espera de aprovação, ou traz logo o código (topo da hierarquia). */
@@ -196,8 +197,11 @@ export type Licenca = {
   estado: string
   data_fim_validade: string
   em_uso_por: string | null
+  id_utilizador: string | null // quem a está a usar (para abrir a ficha)
   id_pedido: number | null
 }
+
+export type FichaUtilizador = { utilizador: UtilizadorAdmin; pedidos: MeuPedido[] }
 
 export type Registo = {
   timestamp: string
@@ -224,6 +228,11 @@ export type PaginaRegistos = { registos: Registo[]; total: number; pagina: numbe
 /** UC09: todos os utilizadores. */
 export function listarUtilizadoresAdmin() {
   return pedido<UtilizadorAdmin[]>('/admin/utilizadores')
+}
+
+/** Ficha de um utilizador: os dados e todos os pedidos (com o código das chaves ativas). */
+export function obterFichaUtilizador(idUtilizador: string) {
+  return pedido<FichaUtilizador>(`/admin/utilizadores/${encodeURIComponent(idUtilizador)}`)
 }
 
 /** UC10: todo o software com os totais de chaves. */

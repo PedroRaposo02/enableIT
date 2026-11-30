@@ -1,6 +1,7 @@
 // Administração · Chaves (camada de apresentação), UC10 e UC11.
 // Cada chave em uso tem o botão «Revogar», que pede o motivo e o comentário antes de confirmar.
 import { Fragment, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { ErroApi, listarLicencas, listarMotivosRevogacao, revogarChave, type Licenca, type Motivo } from '../../api.ts'
 import Estado from '../../componentes/Estado.tsx'
 import FormularioMotivo from '../../componentes/FormularioMotivo.tsx'
@@ -64,7 +65,13 @@ function Chaves() {
                 <td><code>{chave.codigo}</code></td>
                 <td><Estado texto={chave.estado} /></td>
                 <td>{new Date(chave.data_fim_validade).toLocaleDateString('pt-PT')}</td>
-                <td>{chave.em_uso_por ?? <span className="livre">livre</span>}</td>
+                <td>
+                  {chave.id_utilizador ? (
+                    <Link to={`../utilizadores/${chave.id_utilizador}`}>{chave.em_uso_por}</Link>
+                  ) : (
+                    <span className="livre">livre</span>
+                  )}
+                </td>
                 <td>
                   {chave.em_uso_por && (
                     <button type="button" className="botao-secundario botao-pequeno" onClick={() => setARevogar(chave.id_licenca)}>

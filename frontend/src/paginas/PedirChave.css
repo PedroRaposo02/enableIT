@@ -82,13 +82,13 @@
   color: var(--tinta-suave);
 }
 
-.opcao-gratis {
+.opcao-indisponivel {
   cursor: default;
   background: var(--papel);
   border-style: dashed;
 }
 
-.opcao-gratis:hover {
+.opcao-indisponivel:hover {
   border-color: var(--linha);
 }
 

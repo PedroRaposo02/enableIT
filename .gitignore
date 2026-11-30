@@ -21,3 +21,6 @@ playwright-report/
 .idea/
 .DS_Store
 
+
+# Vídeos acabados de gravar, antes de os converter para MP4
+videos-gravados/

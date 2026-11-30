@@ -78,20 +78,27 @@ def trancar_software(ligacao, id_software: str) -> dict | None:
     return _uma(ligacao, "SELECT * FROM dim_software WHERE id_software = %s FOR NO KEY UPDATE", (id_software,))
 
 
-def listar_software_disponivel(ligacao) -> list[dict]:
+def listar_software_disponivel(ligacao, id_colaborador: str) -> list[dict]:
     """Software com disponivel = true, para o ecrã «Pedir chave» (UC02, passo 2).
 
-    Não diz quantas chaves livres há: essa informação é só para administradores.
-    Se não houver nenhuma, o pedido é recusado com o RNG05.
+    `em_aberto` diz se o colaborador já tem a chave («tem») ou já a pediu («pedido»),
+    para o ecrã não o deixar pedir outra vez (RNG04). Não diz quantas chaves livres há:
+    essa informação é só para administradores. Se não houver nenhuma, o pedido é recusado (RNG05).
     """
     return _todas(
         ligacao,
         """
-        SELECT id_software, nome, fabricante, versao, requer_licenca
-        FROM dim_software
-        WHERE disponivel
-        ORDER BY nome
+        SELECT s.id_software, s.nome, s.fabricante, s.versao, s.requer_licenca,
+               (SELECT CASE WHEN p.estado = 'Pendente de aprovação' THEN 'pedido' ELSE 'tem' END
+                FROM v_pedido_atual p
+                WHERE p.id_colaborador = %s AND p.id_software = s.id_software
+                  AND (p.estado = 'Pendente de aprovação' OR (p.estado = 'Concluído' AND p.id_licenca IS NOT NULL))
+                LIMIT 1) AS em_aberto
+        FROM dim_software s
+        WHERE s.disponivel
+        ORDER BY s.nome
         """,
+        (id_colaborador,),
     )
 
 
@@ -122,25 +129,25 @@ def listar_licencas_livres(ligacao, id_software: str) -> list[dict]:
 # --- Pedidos ---
 
 
-def listar_software_em_aberto(ligacao, id_colaborador: str, id_pedido_a_ignorar: int | None = None) -> list[str]:
-    """Ids do software de que o colaborador tem um pedido em aberto (RNG04 e RNG06).
-
-    Em aberto = à espera de aprovação ou com a chave ativa.
+def listar_pedidos_em_aberto(ligacao, id_colaborador: str, id_pedido_a_ignorar: int | None = None) -> list[dict]:
+    """Pedidos em aberto do colaborador: à espera de aprovação ou com a chave ativa (RNG04 e RNG06).
 
     Args:
         id_pedido_a_ignorar: ao aprovar, o próprio pedido não conta (senão chocava consigo mesmo).
+
+    Returns:
+        Uma linha por pedido, com id_software e estado.
     """
-    linhas = _todas(
+    return _todas(
         ligacao,
         """
-        SELECT id_software FROM v_pedido_atual
+        SELECT id_software, estado FROM v_pedido_atual
         WHERE id_colaborador = %s
           AND (estado = 'Pendente de aprovação' OR (estado = 'Concluído' AND id_licenca IS NOT NULL))
           AND id_pedido IS DISTINCT FROM %s
         """,
         (id_colaborador, id_pedido_a_ignorar),
     )
-    return [linha["id_software"] for linha in linhas]
 
 
 def inserir_pedido_novo(ligacao, dados: dict) -> int:
@@ -311,7 +318,7 @@ def listar_licencas(ligacao) -> list[dict]:
         ligacao,
         """
         SELECT l.id_licenca, s.nome AS software, l.codigo, l.estado, l.data_fim_validade,
-               c.nome AS em_uso_por, p.id_pedido
+               c.nome AS em_uso_por, c.id_utilizador, p.id_pedido
         FROM dim_licenca l
         JOIN dim_software s ON s.id_software = l.id_software
         LEFT JOIN v_pedido_atual p ON p.id_licenca = l.id_licenca AND p.estado = 'Concluído'

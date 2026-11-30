@@ -40,10 +40,10 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 |---|---|
 | `backend/tests/test_regras.py` | Cada regra sozinha, sem base de dados: RNG01 a RNG07 e RNG09, incluindo quem pode aprovar (o responsável, um técnico, um administrador, mas nunca o próprio) e os motivos que servem para rejeitar, e os limites (2 de 3 chaves passa, 3 de 3 recusa; uma chave expirada ou fora da validade nunca é entregue; o email `x@falsaempresa.pt` não passa por ser «parecido») |
 | `backend/tests/test_api_auth.py` | Entrar (UC01), também com as 4 contas de teste: login certo com cookie seguro, palavra-passe errada e email desconhecido com a mesma mensagem genérica, email de outro domínio (RNG07), campos em falta, rota protegida sem sessão (401), cookie falsificado, sair, e colaborador numa rota de administrador (403) |
-| `backend/tests/test_api_pedidos.py` | Pedir chave (UC02) com os passos 2, 3, 8 e 9 da demonstração: o pedido fica à espera do responsável, os pendentes contam para o limite, quem está no topo recebe logo, cada recusa fica gravada com o motivo certo. Também justificação vazia, software inexistente, a Ana a pedir duas chaves ao mesmo tempo quando só lhe falta uma, a lista de software, «As minhas chaves» e o histórico (só para o dono ou o administrador) |
+| `backend/tests/test_api_pedidos.py` | Pedir chave (UC02) com os passos 2, 3, 8, 9 e 10 da demonstração: o pedido fica à espera do responsável, não se pede outra vez o que já se pediu, no máximo 3 pedidos à espera (as chaves ativas não têm limite), quem está no topo recebe logo, cada recusa fica gravada com o motivo certo. Também justificação vazia, software inexistente, o mesmo pedido duas vezes ao mesmo tempo, dois pedidos em simultâneo com 2 já à espera, a lista de software, «As minhas chaves» e o histórico (só para o dono ou o administrador) |
 | `backend/tests/test_api_aprovacoes.py` | Aprovar e rejeitar (UC04) com os passos 5 e 7: o responsável vê e aprova, o técnico aprova em substituição, o filtro «Todos os pendentes» só para técnicos e administradores, outro colaborador não decide (403), ninguém decide o próprio pedido (RNG02), um pedido decidido não se decide outra vez (RNG01), a rejeição exige um motivo de rejeição (RNG03), e um pedido aprovado sem chaves livres fica rejeitado. E dois testes de concorrência: 6 aprovações ao mesmo tempo para 4 chaves livres, e dois aprovadores a decidir o mesmo pedido ao mesmo tempo |
-| `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): colaboradores e técnicos recebem 403 em todas as rotas de admin; utilizadores com o responsável e as chaves ativas; software com os totais (livres, em uso, expiradas); chaves com «em uso por»; registos ordenados, com cada filtro e com paginação; revogar (passo 6) liberta a chave, não se revoga duas vezes, e só com um motivo de revogação |
-| `backend/tests/test_guiao.py` | O guião de demonstração completo, os 9 passos seguidos, via API |
+| `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): colaboradores e técnicos recebem 403 em todas as rotas de admin; utilizadores com o responsável e as chaves ativas; a ficha de um utilizador (e 404 se não existir); software com os totais (livres, em uso, expiradas); chaves com «em uso por»; registos ordenados, com cada filtro e com paginação; revogar (passo 6) liberta a chave, não se revoga duas vezes, e só com um motivo de revogação |
+| `backend/tests/test_guiao.py` | O guião de demonstração completo, os 10 passos seguidos, via API |
 | `backend/tests/test_bd.py` | A base de dados: contagens dos dados de teste, calendário em português, palavras-passe em hash, a vista do estado atual, chaves livres, chaves estrangeiras, valores permitidos, e que a base recusa alterar ou apagar o histórico (RNF03) |
 | `backend/tests/test_api_saude.py` | A rota de saúde responde «ok», ou 503 quando a base de dados não responde |
 | `frontend/src/App.test.tsx` | O ecrã Entrar: aparece sem sessão, recusa um email sem `@` sem chamar a API e mostra a mensagem do RNG07. E os rótulos dos estados («Ativa», «Revogada», «Recusado») |
@@ -51,7 +51,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
 
-| `e2e/testes/guiao.spec.ts` | O guião de demonstração inteiro no browser (os 9 passos), com uma captura de ecrã por passo em [docs/testes/](testes/) |
+| `e2e/testes/guiao.spec.ts` | O guião de demonstração inteiro no browser (os 10 passos), com uma captura de ecrã por passo em [docs/testes/](testes/) |
 | `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API |
 
 ## Rastreabilidade: cada requisito e o teste que o cobre
@@ -62,7 +62,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | RF02, UC02 | Pedir uma chave com justificação | `test_api_pedidos.py` (passos 2 e 9), `PedirChave.test.tsx`, E2E passos 2 e 9 |
 | RF03, UC03 | Ver as minhas chaves e o histórico | `test_api_pedidos.py` (as minhas chaves, pendente, revogada, histórico), E2E passos 1, 5 e 7 |
 | RF04, UC04 | O responsável aprova ou rejeita | `test_api_aprovacoes.py`, `Aprovacoes.test.tsx`, E2E passos 5 e 7 |
-| RF07, UC09, UC10 | O administrador consulta utilizadores, software e chaves | `test_api_admin.py` (utilizadores, software com totais, chaves com «em uso por») |
+| RF07, UC09, UC10 | O administrador consulta utilizadores (com a ficha de cada um), software e chaves | `test_api_admin.py` (utilizadores, ficha, software com totais, chaves com «em uso por»), E2E passo 6 |
 | RF08, UC08 | Registos de atividade com filtros | `test_api_admin.py` (ordem, cada filtro, paginação, data inválida), `Admin.test.tsx`, E2E passo 6 |
 | UC11 | Revogar uma chave | `test_api_admin.py` (passo 6, liberta a chave, não revoga duas vezes), `Admin.test.tsx`, E2E passo 6 |
 | RNF01 | Tudo exige sessão | `test_api_auth.py` (sem sessão 401, cookie falsificado 401), `test_api_pedidos.py` (pedir sem sessão) |
@@ -75,7 +75,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | RNG03 | A rejeição tem um motivo de rejeição | `test_regras.py`, `test_api_aprovacoes.py`, `Aprovacoes.test.tsx` |
 | RNG04 | Um só pedido em aberto por software | `test_regras.py`, `test_api_pedidos.py` (Power BI da Ana, dois pendentes) |
 | RNG05 | Só se entrega uma chave ativa, válida e livre | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_bd.py` |
-| RNG06 | Limite de 3 chaves, contando as pendentes | `test_regras.py`, `test_api_pedidos.py` (passo 3, dois pedidos em simultâneo), E2E passo 3 |
+| RNG06 | No máximo 3 pedidos à espera de aprovação (as chaves ativas não têm limite) | `test_regras.py`, `test_api_pedidos.py` (passo 9, chaves sem limite, dois pedidos em simultâneo), E2E passo 9 |
 | RNG07 | Só entra o email da empresa | `test_regras.py`, `test_api_auth.py`, `App.test.tsx`, E2E passo 4 |
 | RNG08 | Revogar exige motivo de revogação e liberta a chave | `test_regras.py`, `test_api_admin.py` |
 | RNG09 | Só se pede software disponível e com licença | `test_regras.py`, `test_api_pedidos.py`, `PedirChave.test.tsx`, E2E passo 8 |
@@ -84,8 +84,8 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 
 | Data | Parte | Resultado |
 |---|---|---|
-| 2026-11-30 | Backend (pytest) | 136 de 136 a passar (os de concorrência, também 10 vezes seguidas) |
-| 2026-11-30 | Frontend (Vitest) | 15 de 15 a passar |
+| 2026-11-30 | Backend (pytest) | 146 de 146 a passar (os de concorrência, também 10 vezes seguidas) |
+| 2026-11-30 | Frontend (Vitest) | 18 de 18 a passar |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E, depois do novo design | 11 de 12 corridas a passar; uma falha no passo 2, ainda sem causa conhecida (ver os problemas) |
 
@@ -110,4 +110,6 @@ Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com 
 | Nas capturas, as tabelas não ocupavam a largura toda | O truque de CSS para as tabelas rolarem na horizontal (`display: block`) tirava-lhes a largura | A tabela voltou a ocupar 100% e é a página que rola em ecrãs pequenos |
 | Num cartão do «Pedir chave», o texto descia quando o cartão do lado tinha o nome em duas linhas | Os cartões da mesma linha esticam até à altura do maior, e o conteúdo espalhava-se | O conteúdo fica alinhado em cima (`align-content: start`) |
 | No telemóvel (375 px), a tabela «Os meus pedidos» saía do ecrã e o botão «Histórico» ficava escondido | Quatro colunas não cabem em 343 px | Em ecrãs pequenos, a coluna da data esconde-se e as células têm menos espaço |
-| **Por resolver:** o E2E falhou uma vez no passo 2 (a mensagem «à espera da aprovação» não apareceu em 5 segundos) | Não sabemos: das 12 vezes seguintes que o corremos, passou sempre, e o *trace* dessa falha perdeu-se ao apagar o contentor | O GitHub Actions passou a guardar o *trace* do Playwright quando o E2E falha. Se voltar a acontecer, vê-se lá o que se passou |
+| O E2E falhava de vez em quando: uma vez a mensagem do pedido não apareceu, outra vez a lista de software não carregou, outra vez o login demorou mais de 5 segundos | Nos registos do backend estava `ConnectionTimeout`: abrir a ligação ao PostgreSQL demorou mais de 3 segundos. Não era a consulta. Medimos 635 ligações durante o E2E: o DNS e a rede estavam sempre a ~0 ms, e o tempo perdia-se no arranque do processo que o PostgreSQL cria para cada ligação nova. O servidor (que é o mesmo onde a aplicação vai ficar) tinha 5 GB de memória em *swap*; com o browser do E2E a pedir mais memória, partes do PostgreSQL iam para o disco, e cada ligação nova tinha de esperar que voltassem. Primeiro subimos o limite para 10 s, mas isso só escondia o problema | O backend passou a usar um **pool de ligações** (`psycopg_pool`): as ligações ficam abertas e são reutilizadas, por isso o PostgreSQL já não arranca um processo por pedido. O limite voltou a 3 s. Teste novo: `test_ligacoes.py` (20 pedidos seguidos usam no máximo as ligações do pool) |
+| O botão «Copiar» não fazia nada na instância de teste do laboratório | O browser só deixa usar a área de transferência (`navigator.clipboard`) em HTTPS ou em `localhost`, e o laboratório usa HTTP. No servidor, com HTTPS, funcionaria | Em HTTP, o botão usa o método antigo (uma caixa de texto escondida e «copiar»). Testado nos dois casos em `BotaoCopiar.test.tsx` |
+| Ao rever os vídeos: em «Pedir chave», a Ana podia escolher outra vez o que já tinha pedido ou já tinha, e só depois de carregar no botão é que era recusada; as recusas inúteis enchiam «Os meus pedidos» | O ecrã não sabia o que a pessoa já tinha ou já pedira | A lista de software diz agora, para cada programa, se a pessoa já o tem ou já o pediu, e o ecrã mostra-o bloqueado com a razão. A API continua a recusar (RNG04) se alguém tentar na mesma |
