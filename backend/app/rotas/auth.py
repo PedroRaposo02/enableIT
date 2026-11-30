@@ -46,7 +46,7 @@ def logout(resposta: Response) -> dict:
 @router.get(
     "/eu",
     summary="Utilizador da sessão",
-    description="Devolve o id, nome, email e perfil de quem tem a sessão aberta. 401 sem sessão.",
+    description="Devolve o id, nome, email, perfil e se tem pessoas a seu cargo (`e_responsavel`). 401 sem sessão.",
 )
 def eu(utilizador: dict = Depends(seguranca.utilizador_atual)) -> dict:
     """Devolve os dados do utilizador que está no token da sessão."""

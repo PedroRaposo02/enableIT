@@ -25,10 +25,18 @@ def _todas(ligacao: psycopg.Connection, sql: str, parametros: tuple = ()) -> lis
 
 
 def obter_utilizador_por_email(ligacao, email: str) -> dict | None:
-    """Utilizador com este email (para o login), incluindo o hash da palavra-passe."""
+    """Utilizador com este email (para o login), incluindo o hash da palavra-passe.
+
+    `e_responsavel` diz se tem alguém a seu cargo (para mostrar o menu «Aprovações»).
+    """
     return _uma(
         ligacao,
-        "SELECT id_utilizador, nome, email, perfil, palavra_passe_hash FROM dim_utilizador WHERE email = %s",
+        """
+        SELECT u.id_utilizador, u.nome, u.email, u.perfil, u.palavra_passe_hash,
+               EXISTS (SELECT 1 FROM dim_utilizador e WHERE e.id_responsavel = u.id_utilizador) AS e_responsavel
+        FROM dim_utilizador u
+        WHERE u.email = %s
+        """,
         (email,),
     )
 
@@ -36,12 +44,23 @@ def obter_utilizador_por_email(ligacao, email: str) -> dict | None:
 def trancar_utilizador(ligacao, id_utilizador: str) -> dict | None:
     """Lê o utilizador e tranca a linha até ao fim da transação.
 
-    Assim, dois pedidos do mesmo colaborador em simultâneo correm um de cada vez,
-    e o limite de chaves (RNG06) não pode ser ultrapassado.
+    Assim, os pedidos e as aprovações do mesmo colaborador correm um de cada vez:
+    o limite de chaves (RNG06) não é ultrapassado e um pedido não é decidido duas vezes.
+    Também devolve o nome do responsável (o aprovador).
+
+    Usa FOR NO KEY UPDATE (e não FOR UPDATE) porque gravar na fact_pedido faz o PostgreSQL
+    confirmar as chaves estrangeiras com um trancamento leve nas linhas referidas; o FOR UPDATE
+    bloqueava esse trancamento e podia causar um deadlock entre pedidos de pessoas diferentes.
     """
     return _uma(
         ligacao,
-        "SELECT id_utilizador, id_responsavel FROM dim_utilizador WHERE id_utilizador = %s FOR UPDATE",
+        """
+        SELECT u.id_utilizador, u.id_responsavel, r.nome AS nome_responsavel
+        FROM dim_utilizador u
+        LEFT JOIN dim_utilizador r ON r.id_utilizador = u.id_responsavel
+        WHERE u.id_utilizador = %s
+        FOR NO KEY UPDATE OF u
+        """,
         (id_utilizador,),
     )
 
@@ -49,9 +68,14 @@ def trancar_utilizador(ligacao, id_utilizador: str) -> dict | None:
 # --- Software e licenças ---
 
 
-def obter_software(ligacao, id_software: str) -> dict | None:
-    """Uma linha da dim_software, ou None se não existir."""
-    return _uma(ligacao, "SELECT * FROM dim_software WHERE id_software = %s", (id_software,))
+def trancar_software(ligacao, id_software: str) -> dict | None:
+    """Lê uma linha da dim_software e tranca-a até ao fim da transação (None se não existir).
+
+    Assim, os pedidos e as aprovações do mesmo software escolhem a chave um de cada vez,
+    e cada um já vê a chave que o anterior entregou: duas pessoas nunca recebem a mesma.
+    """
+    # FOR NO KEY UPDATE pela mesma razão do trancar_utilizador (não bloqueia as chaves estrangeiras).
+    return _uma(ligacao, "SELECT * FROM dim_software WHERE id_software = %s FOR NO KEY UPDATE", (id_software,))
 
 
 def listar_software_disponivel(ligacao) -> list[dict]:
@@ -76,14 +100,13 @@ def listar_software_disponivel(ligacao) -> list[dict]:
     )
 
 
-def trancar_licenca_livre(ligacao, id_software: str) -> list[dict]:
-    """Procura a licença livre com o id mais baixo e tranca-a até ao fim da transação.
+def listar_licencas_livres(ligacao, id_software: str) -> list[dict]:
+    """Licenças livres do software (RNG05): Ativa, dentro da validade e sem pedido ativo.
 
-    `FOR UPDATE SKIP LOCKED` salta as licenças que outro pedido já trancou, por isso
-    duas pessoas ao mesmo tempo nunca recebem a mesma chave.
+    Chama-se depois de `trancar_software`, para duas pessoas nunca receberem a mesma chave.
 
     Returns:
-        Lista com uma licença (id_licenca, codigo, estado, data_fim_validade), ou vazia.
+        Lista de licenças (id_licenca, codigo, estado, data_fim_validade), por id_licenca.
     """
     return _todas(
         ligacao,
@@ -96,8 +119,6 @@ def trancar_licenca_livre(ligacao, id_software: str) -> list[dict]:
           AND NOT EXISTS (SELECT 1 FROM v_pedido_atual p
                           WHERE p.id_licenca = l.id_licenca AND p.estado = 'Concluído')
         ORDER BY l.id_licenca
-        LIMIT 1
-        FOR UPDATE OF l SKIP LOCKED
         """,
         (id_software,),
     )
@@ -106,13 +127,23 @@ def trancar_licenca_livre(ligacao, id_software: str) -> list[dict]:
 # --- Pedidos ---
 
 
-def listar_software_com_chave_ativa(ligacao, id_colaborador: str) -> list[str]:
-    """Ids do software de que o colaborador tem uma chave ativa (RNG04 e RNG06)."""
+def listar_software_em_aberto(ligacao, id_colaborador: str, id_pedido_a_ignorar: int | None = None) -> list[str]:
+    """Ids do software de que o colaborador tem um pedido em aberto (RNG04 e RNG06).
+
+    Em aberto = à espera de aprovação ou com a chave ativa.
+
+    Args:
+        id_pedido_a_ignorar: ao aprovar, o próprio pedido não conta (senão chocava consigo mesmo).
+    """
     linhas = _todas(
         ligacao,
-        "SELECT id_software FROM v_pedido_atual "
-        "WHERE id_colaborador = %s AND estado = 'Concluído' AND id_licenca IS NOT NULL",
-        (id_colaborador,),
+        """
+        SELECT id_software FROM v_pedido_atual
+        WHERE id_colaborador = %s
+          AND (estado = 'Pendente de aprovação' OR (estado = 'Concluído' AND id_licenca IS NOT NULL))
+          AND id_pedido IS DISTINCT FROM %s
+        """,
+        (id_colaborador, id_pedido_a_ignorar),
     )
     return [linha["id_software"] for linha in linhas]
 
@@ -141,6 +172,77 @@ def inserir_pedido_novo(ligacao, dados: dict) -> int:
         dados,
     )
     return linha["id_pedido"]
+
+
+def inserir_decisao(ligacao, pedido: dict, dados: dict) -> None:
+    """Grava uma linha nova de um pedido que já existe (aprovação ou rejeição; só INSERT, RNF03).
+
+    Args:
+        pedido: estado atual do pedido (da v_pedido_atual); daqui vêm o número, o colaborador,
+            o responsável, o software e o tipo.
+        dados: id_licenca, id_motivo_recusa, id_autor, comentario e estado da linha nova.
+    """
+    ligacao.execute(
+        """
+        INSERT INTO fact_pedido
+            (id_pedido, id_colaborador, id_responsavel, id_software, id_licenca,
+             id_motivo_recusa, id_autor, tipo, comentario, estado)
+        VALUES (%(id_pedido)s, %(id_colaborador)s, %(id_responsavel)s, %(id_software)s, %(id_licenca)s,
+                %(id_motivo_recusa)s, %(id_autor)s, %(tipo)s, %(comentario)s, %(estado)s)
+        """,
+        {**pedido, **dados},
+    )
+
+
+def obter_pedido_atual(ligacao, id_pedido: int) -> dict | None:
+    """Estado atual de um pedido (a sua linha mais recente), ou None se não existir."""
+    return _uma(
+        ligacao,
+        "SELECT id_pedido, id_colaborador, id_responsavel, id_software, tipo, estado "
+        "FROM v_pedido_atual WHERE id_pedido = %s",
+        (id_pedido,),
+    )
+
+
+def listar_pendentes(ligacao, id_utilizador: str, so_os_meus: bool) -> list[dict]:
+    """Pedidos à espera de aprovação, dos mais antigos para os mais recentes (UC04).
+
+    Args:
+        id_utilizador: quem está a ver; os pedidos dele nunca aparecem (RNG02).
+        so_os_meus: True para ver só os pedidos em que é o responsável;
+            False (técnicos e administradores) para ver todos.
+    """
+    return _todas(
+        ligacao,
+        """
+        SELECT p.id_pedido, p.timestamp AS data_pedido, c.nome AS colaborador, s.nome AS software,
+               p.comentario AS justificacao, r.nome AS aprovador
+        FROM v_pedido_atual p
+        JOIN dim_utilizador c ON c.id_utilizador = p.id_colaborador
+        JOIN dim_software s ON s.id_software = p.id_software
+        LEFT JOIN dim_utilizador r ON r.id_utilizador = p.id_responsavel
+        WHERE p.estado = 'Pendente de aprovação'
+          AND p.id_colaborador <> %(eu)s
+          AND (NOT %(so_os_meus)s OR p.id_responsavel = %(eu)s)
+        ORDER BY p.timestamp
+        """,
+        {"eu": id_utilizador, "so_os_meus": so_os_meus},
+    )
+
+
+def obter_motivo(ligacao, id_motivo_recusa: str) -> dict | None:
+    """Uma linha da dim_motivo_recusa, ou None se não existir."""
+    return _uma(ligacao, "SELECT * FROM dim_motivo_recusa WHERE id_motivo_recusa = %s", (id_motivo_recusa,))
+
+
+def listar_motivos_por_categoria(ligacao, categorias: list[str]) -> list[dict]:
+    """Motivos das categorias pedidas (ex.: as de rejeição, RNG03)."""
+    return _todas(
+        ligacao,
+        "SELECT id_motivo_recusa, motivo, categoria FROM dim_motivo_recusa "
+        "WHERE categoria = ANY(%s) ORDER BY id_motivo_recusa",
+        (categorias,),
+    )
 
 
 def listar_pedidos_do_colaborador(ligacao, id_colaborador: str) -> list[dict]:

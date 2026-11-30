@@ -1,11 +1,13 @@
 // Página «Pedir chave» (camada de apresentação), UC02.
 // Dois passos (RNF05): escrever a justificação e carregar em «Pedir chave» no software.
+// O pedido fica à espera de aprovação do responsável (RNG01), exceto no topo da hierarquia.
 import { useEffect, useState } from 'react'
 import { ErroApi, listarSoftware, pedirChave, type Software } from '../api.ts'
 import BotaoCopiar from '../componentes/BotaoCopiar.tsx'
 import './PedirChave.css'
 
-type ChaveRecebida = { software: string; codigo: string }
+// Resultado do último pedido: o código (entregue logo) ou o nome de quem vai aprovar.
+type Resultado = { software: string; codigo: string | null; aprovador: string | null }
 
 /**
  * Diz o que aparece na coluna «Chaves livres».
@@ -22,7 +24,7 @@ function textoChavesLivres(software: Software): string {
 function PedirChave() {
   const [lista, setLista] = useState<Software[]>([])
   const [justificacao, setJustificacao] = useState('')
-  const [chave, setChave] = useState<ChaveRecebida | null>(null)
+  const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState('')
   const [aEnviar, setAEnviar] = useState(false)
 
@@ -35,7 +37,7 @@ function PedirChave() {
   useEffect(carregarLista, [])
 
   async function pedir(software: Software) {
-    setChave(null)
+    setResultado(null)
     setErro('')
     // RNF04: a justificação é obrigatória (o backend confirma outra vez).
     if (!justificacao.trim()) {
@@ -45,7 +47,7 @@ function PedirChave() {
     setAEnviar(true)
     try {
       const resposta = await pedirChave(software.id_software, justificacao)
-      setChave({ software: software.nome, codigo: resposta.codigo })
+      setResultado({ software: software.nome, codigo: resposta.codigo, aprovador: resposta.aprovador })
       setJustificacao('')
     } catch (falha) {
       // Num 409, a mensagem é a da regra que recusou o pedido (ex.: limite de chaves).
@@ -60,15 +62,22 @@ function PedirChave() {
     <section>
       <h1>Pedir chave</h1>
 
-      {chave && (
+      {resultado?.codigo && (
         <div className="aviso aviso-sucesso" role="status">
           <p>
-            A sua chave do <strong>{chave.software}</strong>:
+            A sua chave do <strong>{resultado.software}</strong>:
           </p>
           <p className="codigo-chave">
-            <code>{chave.codigo}</code> <BotaoCopiar texto={chave.codigo} />
+            <code>{resultado.codigo}</code> <BotaoCopiar texto={resultado.codigo} />
           </p>
         </div>
+      )}
+      {resultado && !resultado.codigo && (
+        // RNG01: o pedido vai para o responsável; o código aparece em «As minhas chaves» depois de aprovado.
+        <p className="aviso aviso-sucesso" role="status">
+          Pedido do <strong>{resultado.software}</strong> enviado. Fica à espera da aprovação de{' '}
+          {resultado.aprovador}. Quando for aprovado, o código aparece em «As minhas chaves».
+        </p>
       )}
       {erro && (
         <p className="aviso aviso-erro" role="alert">

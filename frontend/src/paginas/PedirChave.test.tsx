@@ -32,12 +32,19 @@ async function pedirVisualStudio() {
   fireEvent.click(botaoVisualStudio)
 }
 
-test('mostra o código da chave e o botão Copiar quando o pedido corre bem', async () => {
-  simularApi(201, { id_pedido: 1100, codigo: 'F4LJV-42KN2-AG2ED-YYBB8' })
+test('no topo da hierarquia mostra logo o código e o botão Copiar', async () => {
+  simularApi(201, { id_pedido: 1100, estado: 'Concluído', codigo: 'F4LJV-42KN2-AG2ED-YYBB8', aprovador: null })
   render(<PedirChave />)
   await pedirVisualStudio()
   expect(await screen.findByText('F4LJV-42KN2-AG2ED-YYBB8')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Copiar' })).toBeTruthy()
+})
+
+test('com responsável diz que o pedido fica à espera da aprovação dele', async () => {
+  simularApi(201, { id_pedido: 1100, estado: 'Pendente de aprovação', codigo: null, aprovador: 'Rui Costa' })
+  render(<PedirChave />)
+  await pedirVisualStudio()
+  expect((await screen.findByRole('status')).textContent).toContain('à espera da aprovação de Rui Costa')
 })
 
 test('mostra a mensagem da regra quando o pedido é recusado', async () => {

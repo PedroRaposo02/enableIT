@@ -73,7 +73,14 @@ def test_eu_devolve_o_utilizador_da_sessao(bd_teste):
         "nome": "Marta Pinto",
         "email": "marta.pinto@empresa.pt",
         "perfil": "Administrador",
+        "e_responsavel": False,
     }
+
+
+def test_eu_diz_se_o_utilizador_e_responsavel_de_alguem(bd_teste):
+    cliente = TestClient(app)
+    entrar(cliente, "rui.costa@empresa.pt")
+    assert cliente.get("/api/auth/eu").json()["e_responsavel"] is True
 
 
 def test_logout_fecha_a_sessao(bd_teste):

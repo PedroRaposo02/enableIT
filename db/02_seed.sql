@@ -43,14 +43,15 @@ INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id
 -- dim_software
 -- ============================================================
 -- SW006 não precisa de chave (RNG09: «não precisa de chave»); SW007 está indisponível.
-INSERT INTO dim_software (id_software, nome, fabricante, versao, requer_licenca, disponivel) VALUES
-    ('SW001', 'SAP GUI',                    'SAP',       '7.70',   true,  true),
-    ('SW002', 'Adobe Acrobat Pro',          'Adobe',     '2025',   true,  true),
-    ('SW003', 'Power BI Pro',               'Microsoft', '2.137',  true,  true),
-    ('SW004', 'Visual Studio Professional', 'Microsoft', '2022',   true,  true),
-    ('SW005', 'PyCharm Professional',       'JetBrains', '2025.3', true,  true),
-    ('SW006', 'Notepad++',                  'Don Ho',    '8.8',    false, true),
-    ('SW007', 'AutoCAD',                    'Autodesk',  '2026',   true,  false);
+-- RNG01: todo o software com licença precisa de aprovação do responsável.
+INSERT INTO dim_software (id_software, nome, fabricante, versao, requer_licenca, disponivel, requer_aprovacao) VALUES
+    ('SW001', 'SAP GUI',                    'SAP',       '7.70',   true,  true,  true),
+    ('SW002', 'Adobe Acrobat Pro',          'Adobe',     '2025',   true,  true,  true),
+    ('SW003', 'Power BI Pro',               'Microsoft', '2.137',  true,  true,  true),
+    ('SW004', 'Visual Studio Professional', 'Microsoft', '2022',   true,  true,  true),
+    ('SW005', 'PyCharm Professional',       'JetBrains', '2025.3', true,  true,  true),
+    ('SW006', 'Notepad++',                  'Don Ho',    '8.8',    false, true,  false),
+    ('SW007', 'AutoCAD',                    'Autodesk',  '2026',   true,  false, true);
 
 -- ============================================================
 -- dim_licenca (códigos fictícios, formato XXXXX-XXXXX-XXXXX-XXXXX)
@@ -93,7 +94,7 @@ INSERT INTO dim_motivo_recusa (id_motivo_recusa, motivo, categoria) VALUES
     ('M11', 'Já não precisa do software',                     'Revogação'),
     ('M12', 'Uso indevido da chave',                          'Revogação'),
     ('M13', 'Chave comprometida',                             'Revogação'),
-    -- Para a fase opcional A (aprovação pelo responsável).
+    -- Rejeição pelo aprovador (RNG03).
     ('M20', 'Sem justificação suficiente',                    'Sem justificação'),
     ('M21', 'Já existe alternativa aprovada',                 'Alternativa existente'),
     ('M22', 'Custo elevado',                                  'Custo/licenças'),
@@ -102,27 +103,46 @@ INSERT INTO dim_motivo_recusa (id_motivo_recusa, motivo, categoria) VALUES
 -- ============================================================
 -- fact_pedido: histórico inicial (novembro de 2026)
 -- ============================================================
--- Ao pedir, o autor é o próprio colaborador e o id_responsavel é o responsável dele nessa altura.
--- O comentário da criação é a justificação.
+-- Cada pedido aprovado tem duas linhas:
+--   1) «Pendente de aprovação»: o autor é o colaborador e o comentário é a justificação;
+--   2) «Concluído»: o autor é o aprovador (o responsável) e a chave fica entregue.
+-- O id_responsavel é o responsável do colaborador na altura do pedido.
 INSERT INTO fact_pedido
     (id_pedido, timestamp, data, id_colaborador, id_responsavel, id_software, id_licenca,
      id_motivo_recusa, id_autor, tipo, comentario, estado)
 VALUES
-    (1024, '2026-11-03 09:15:00+00', '2026-11-03', 'U001', 'U010', 'SW003', 'L0042', NULL, 'U001', 'Ativação',
-     'Relatórios mensais de contabilidade.', 'Concluído'),
-    (1025, '2026-11-04 10:02:00+00', '2026-11-04', 'U010', 'U020', 'SW001', 'L0010', NULL, 'U010', 'Ativação',
-     'Fecho de contas no SAP.', 'Concluído'),
-    (1026, '2026-11-05 14:30:00+00', '2026-11-05', 'U002', 'U010', 'SW001', 'L0011', NULL, 'U002', 'Ativação',
-     'Lançamentos contabilísticos.', 'Concluído'),
-    (1027, '2026-11-06 11:45:00+00', '2026-11-06', 'U001', 'U010', 'SW002', 'L0020', NULL, 'U001', 'Ativação',
-     'Assinar e editar faturas em PDF.', 'Concluído'),
-    (1028, '2026-11-10 09:20:00+00', '2026-11-10', 'U004', 'U011', 'SW004', 'L0030', NULL, 'U004', 'Ativação',
-     'Manutenção da ferramenta interna de campanhas.', 'Concluído'),
-    (1029, '2026-11-12 16:05:00+00', '2026-11-12', 'U003', 'U011', 'SW005', 'L0050', NULL, 'U003', 'Ativação',
-     'Scripts de análise de dados de campanhas.', 'Concluído'),
-    -- O mesmo pedido 1029, revogado pela Marta (administradora): linha nova, sem licença, com o motivo M11.
+    -- 1024: Ana pede o Power BI; o Rui aprova.
+    (1024, '2026-11-03 09:15:00+00', '2026-11-03', 'U001', 'U010', 'SW003', NULL,    NULL,  'U001', 'Ativação',
+     'Relatórios mensais de contabilidade.', 'Pendente de aprovação'),
+    (1024, '2026-11-03 11:40:00+00', '2026-11-03', 'U001', 'U010', 'SW003', 'L0042', NULL,  'U010', 'Ativação',
+     NULL, 'Concluído'),
+    -- 1025: o Rui (responsável) pede o SAP GUI; vai para a superior dele, a Helena (RNG02).
+    (1025, '2026-11-04 10:02:00+00', '2026-11-04', 'U010', 'U020', 'SW001', NULL,    NULL,  'U010', 'Ativação',
+     'Fecho de contas no SAP.', 'Pendente de aprovação'),
+    (1025, '2026-11-04 15:20:00+00', '2026-11-04', 'U010', 'U020', 'SW001', 'L0010', NULL,  'U020', 'Ativação',
+     NULL, 'Concluído'),
+    -- 1026: Bruno pede o SAP GUI; o Rui aprova.
+    (1026, '2026-11-05 14:30:00+00', '2026-11-05', 'U002', 'U010', 'SW001', NULL,    NULL,  'U002', 'Ativação',
+     'Lançamentos contabilísticos.', 'Pendente de aprovação'),
+    (1026, '2026-11-06 09:05:00+00', '2026-11-06', 'U002', 'U010', 'SW001', 'L0011', NULL,  'U010', 'Ativação',
+     NULL, 'Concluído'),
+    -- 1027: Ana pede o Acrobat; o Rui aprova.
+    (1027, '2026-11-06 11:45:00+00', '2026-11-06', 'U001', 'U010', 'SW002', NULL,    NULL,  'U001', 'Ativação',
+     'Assinar e editar faturas em PDF.', 'Pendente de aprovação'),
+    (1027, '2026-11-06 16:10:00+00', '2026-11-06', 'U001', 'U010', 'SW002', 'L0020', NULL,  'U010', 'Ativação',
+     NULL, 'Concluído'),
+    -- 1028: Diogo pede o Visual Studio; a Sara aprova.
+    (1028, '2026-11-10 09:20:00+00', '2026-11-10', 'U004', 'U011', 'SW004', NULL,    NULL,  'U004', 'Ativação',
+     'Manutenção da ferramenta interna de campanhas.', 'Pendente de aprovação'),
+    (1028, '2026-11-10 10:00:00+00', '2026-11-10', 'U004', 'U011', 'SW004', 'L0030', NULL,  'U011', 'Ativação',
+     NULL, 'Concluído'),
+    -- 1029: Carla pede o PyCharm; a Sara aprova; mais tarde a Marta (administradora) revoga (M11).
+    (1029, '2026-11-12 16:05:00+00', '2026-11-12', 'U003', 'U011', 'SW005', NULL,    NULL,  'U003', 'Ativação',
+     'Scripts de análise de dados de campanhas.', 'Pendente de aprovação'),
+    (1029, '2026-11-13 08:50:00+00', '2026-11-13', 'U003', 'U011', 'SW005', 'L0050', NULL,  'U011', 'Ativação',
+     NULL, 'Concluído'),
     (1029, '2026-11-20 10:00:00+00', '2026-11-20', 'U003', 'U011', 'SW005', NULL,    'M11', 'U040', 'Ativação',
      'Projeto de análise terminado.', 'Revogado'),
-    -- Recusa automática (RNG05): as duas chaves do SAP GUI estavam em uso.
+    -- 1030: recusa automática ao pedir (RNG05): as duas chaves do SAP GUI estavam em uso.
     (1030, '2026-11-24 15:10:00+00', '2026-11-24', 'U003', 'U011', 'SW001', NULL,    'M03', 'U003', 'Ativação',
      'Consultar dados de clientes no SAP.', 'Rejeitado');

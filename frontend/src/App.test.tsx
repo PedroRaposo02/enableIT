@@ -42,6 +42,7 @@ test('mostra a mensagem do RNG07 que vem da API', async () => {
 })
 
 test('rótulos dos estados nos ecrãs', () => {
+  expect(rotuloEstado('Pendente de aprovação', false)).toBe('À espera de aprovação')
   expect(rotuloEstado('Concluído', true)).toBe('Ativa')
   expect(rotuloEstado('Revogado', false)).toBe('Revogada')
   expect(rotuloEstado('Rejeitado', false)).toBe('Recusado')

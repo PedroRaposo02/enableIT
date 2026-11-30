@@ -11,9 +11,14 @@ import pytest
 from app.regras import (
     RegraVioladaErro,
     escolher_licenca_livre,
+    pode_decidir_pedido,
+    precisa_de_aprovacao,
+    verificar_motivo_de_rejeicao,
+    verificar_nao_e_o_proprio_pedido,
+    verificar_pedido_pendente,
     verificar_email_da_empresa,
     verificar_limite_chaves,
-    verificar_sem_chave_ativa_do_software,
+    verificar_sem_pedido_em_aberto_do_software,
     verificar_software_pedivel,
 )
 
@@ -60,16 +65,16 @@ def test_rng09_recusa_software_indisponivel_ou_sem_chave(software):
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG09", "M04")
 
 
-# --- RNG04: sem duas chaves ativas do mesmo software ---
+# --- RNG04: um só pedido em aberto (pendente ou com chave ativa) por software ---
 
 
-def test_rng04_aceita_quando_nao_tem_chave_ativa_do_software():
-    verificar_sem_chave_ativa_do_software(["SW002", "SW003"], "SW004")
+def test_rng04_aceita_quando_nao_tem_pedido_em_aberto_do_software():
+    verificar_sem_pedido_em_aberto_do_software(["SW002", "SW003"], "SW004")
 
 
-def test_rng04_recusa_quando_ja_tem_chave_ativa_do_software():
+def test_rng04_recusa_quando_ja_tem_pedido_em_aberto_do_software():
     with pytest.raises(RegraVioladaErro) as erro:
-        verificar_sem_chave_ativa_do_software(["SW002", "SW003"], "SW003")
+        verificar_sem_pedido_em_aberto_do_software(["SW002", "SW003"], "SW003")
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG04", "M02")
 
 
@@ -121,3 +126,69 @@ def test_rng05_recusa_quando_nao_ha_licencas_livres():
     with pytest.raises(RegraVioladaErro) as erro:
         escolher_licenca_livre([], HOJE)
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG05", "M03")
+
+
+# --- RNG01: quem precisa de aprovação ---
+
+
+def test_rng01_pedido_de_quem_tem_responsavel_precisa_de_aprovacao():
+    assert precisa_de_aprovacao({"id_responsavel": "U010"}, {"requer_aprovacao": True}) is True
+
+
+def test_rng01_topo_da_hierarquia_recebe_logo():
+    assert precisa_de_aprovacao({"id_responsavel": None}, {"requer_aprovacao": True}) is False
+
+
+def test_rng01_software_sem_requer_aprovacao_e_entregue_logo():
+    assert precisa_de_aprovacao({"id_responsavel": "U010"}, {"requer_aprovacao": False}) is False
+
+
+# --- UC04: quem pode decidir um pedido ---
+
+PEDIDO_DA_ANA = {"id_colaborador": "U001", "id_responsavel": "U010", "estado": "Pendente de aprovação"}
+
+
+def utilizador(id_utilizador, perfil="Colaborador"):
+    return {"id_utilizador": id_utilizador, "perfil": perfil}
+
+
+def test_uc04_o_responsavel_do_pedido_pode_decidir():
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U010")) is True
+
+
+def test_uc04_tecnico_e_administrador_podem_decidir_como_substitutos():
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U030", "Técnico")) is True
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U040", "Administrador")) is True
+
+
+def test_uc04_outro_colaborador_nao_pode_decidir():
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U011")) is False
+
+
+def test_rng02_ninguem_decide_o_proprio_pedido():
+    pedido_do_tecnico = {"id_colaborador": "U030", "id_responsavel": "U020", "estado": "Pendente de aprovação"}
+    with pytest.raises(RegraVioladaErro) as erro:
+        verificar_nao_e_o_proprio_pedido(pedido_do_tecnico, utilizador("U030", "Técnico"))
+    assert erro.value.codigo_regra == "RNG02"
+
+
+def test_rng01_pedido_que_ja_nao_esta_pendente_nao_se_decide_outra_vez():
+    verificar_pedido_pendente(PEDIDO_DA_ANA)
+    with pytest.raises(RegraVioladaErro) as erro:
+        verificar_pedido_pendente({**PEDIDO_DA_ANA, "estado": "Concluído"})
+    assert erro.value.codigo_regra == "RNG01"
+
+
+# --- RNG03: a rejeição tem motivo de rejeição ---
+
+
+@pytest.mark.parametrize("categoria", ["Sem justificação", "Alternativa existente", "Custo/licenças", "Segurança"])
+def test_rng03_aceita_motivos_de_rejeicao(categoria):
+    verificar_motivo_de_rejeicao({"categoria": categoria})
+
+
+@pytest.mark.parametrize("motivo", [None, {"categoria": "Regra automática"}, {"categoria": "Revogação"}])
+def test_rng03_recusa_motivo_inexistente_automatico_ou_de_revogacao(motivo):
+    with pytest.raises(RegraVioladaErro) as erro:
+        verificar_motivo_de_rejeicao(motivo)
+    assert erro.value.codigo_regra == "RNG03"

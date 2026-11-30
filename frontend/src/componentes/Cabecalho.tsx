@@ -2,6 +2,14 @@
 import { NavLink } from 'react-router'
 import { sair, type Utilizador } from '../api.ts'
 
+/**
+ * Quem vê o menu «Aprovações»: quem tem pessoas a seu cargo, técnicos e administradores.
+ * (Só esconde o menu; quem decide o que cada um pode fazer é o backend.)
+ */
+export function podeAprovar(utilizador: Utilizador): boolean {
+  return utilizador.e_responsavel || utilizador.perfil !== 'Colaborador'
+}
+
 type Props = {
   utilizador: Utilizador
   aoSair: () => void
@@ -25,6 +33,7 @@ function Cabecalho({ utilizador, aoSair }: Props) {
       <nav className="cabecalho-menu">
         <NavLink to="/chaves">As minhas chaves</NavLink>
         <NavLink to="/pedir">Pedir chave</NavLink>
+        {podeAprovar(utilizador) && <NavLink to="/aprovacoes">Aprovações</NavLink>}
       </nav>
       <span className="cabecalho-utilizador">
         {utilizador.nome} · {utilizador.perfil}

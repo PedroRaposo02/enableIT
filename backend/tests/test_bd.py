@@ -20,7 +20,7 @@ from psycopg import sql
         ("dim_software", 7),
         ("dim_licenca", 16),
         ("dim_motivo_recusa", 12),
-        ("fact_pedido", 8),  # 7 pedidos; o 1029 tem 2 linhas (criado e revogado)
+        ("fact_pedido", 14),  # 7 pedidos: 6 com pedido + aprovação, e o 1029 também revogado
     ],
 )
 def test_seed_tem_as_contagens_da_seccao_8(consultar, tabela, total_esperado):
@@ -28,6 +28,10 @@ def test_seed_tem_as_contagens_da_seccao_8(consultar, tabela, total_esperado):
     consulta = sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(tabela))
     [(total,)] = consultar(consulta)
     assert total == total_esperado
+
+
+def test_rng01_todo_o_software_com_licenca_requer_aprovacao(consultar):
+    assert consultar("SELECT id_software FROM dim_software WHERE requer_licenca AND NOT requer_aprovacao") == []
 
 
 def test_dim_data_tem_um_dia_por_linha_de_2025_a_2030(consultar):

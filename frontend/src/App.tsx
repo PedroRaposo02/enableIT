@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { definirAoPerderSessao, obterEu, type Utilizador } from './api.ts'
 import Cabecalho from './componentes/Cabecalho.tsx'
+import Aprovacoes from './paginas/Aprovacoes.tsx'
 import Entrar from './paginas/Entrar.tsx'
 import MinhasChaves from './paginas/MinhasChaves.tsx'
 import PedirChave from './paginas/PedirChave.tsx'
@@ -36,6 +37,7 @@ function App() {
         <Routes>
           <Route path="/pedir" element={<PedirChave />} />
           <Route path="/chaves" element={<MinhasChaves />} />
+          <Route path="/aprovacoes" element={<Aprovacoes utilizador={utilizador} />} />
           {/* Qualquer outro caminho leva à página inicial: «As minhas chaves». */}
           <Route path="*" element={<Navigate to="/chaves" replace />} />
         </Routes>

@@ -20,7 +20,7 @@ def autenticar(email: str, palavra_passe: str) -> dict:
         palavra_passe: palavra-passe escrita.
 
     Returns:
-        O utilizador (id_utilizador, nome, email, perfil), sem o hash.
+        O utilizador (id_utilizador, nome, email, perfil, e_responsavel), sem o hash.
 
     Raises:
         RegraVioladaErro: RNG07, se o email não for da empresa.
@@ -37,14 +37,33 @@ def autenticar(email: str, palavra_passe: str) -> dict:
     return utilizador
 
 
-def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dict:
-    """UC02: pede uma chave e, se as regras deixarem, entrega-a.
+def aplicar_regras(ligacao, id_colaborador: str, software: dict, id_pedido: int | None = None) -> dict:
+    """Aplica as regras do UC02 pela ordem do passo 4 e devolve a licença livre a entregar.
 
-    As regras aplicam-se por esta ordem: RNG09 → RNG04 → RNG06 → RNG05.
-    Se uma falhar, grava-se uma linha «Rejeitado» com o motivo e levanta-se o erro.
+    O colaborador e o software já têm de estar trancados (ver repositorio.trancar_*).
+
+    Usa-se ao pedir e outra vez ao aprovar (com `id_pedido`, para o próprio pedido não contar).
+
+    Raises:
+        RegraVioladaErro: a primeira regra que falhar.
+    """
+    regras.verificar_software_pedivel(software)  # RNG09
+    em_aberto = repositorio.listar_software_em_aberto(ligacao, id_colaborador, id_pedido)
+    regras.verificar_sem_pedido_em_aberto_do_software(em_aberto, software["id_software"])  # RNG04
+    regras.verificar_limite_chaves(len(em_aberto), config.MAX_CHAVES_ATIVAS)  # RNG06
+    livres = repositorio.listar_licencas_livres(ligacao, software["id_software"])
+    return regras.escolher_licenca_livre(livres, date.today())  # RNG05
+
+
+def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dict:
+    """UC02: pede uma chave.
+
+    Se o colaborador tiver responsável, o pedido fica à espera de aprovação (RNG01).
+    Se estiver no topo da hierarquia, a chave é entregue logo.
+    Se uma regra falhar, grava-se uma linha «Rejeitado» com o motivo e levanta-se o erro.
 
     Returns:
-        {"id_pedido", "codigo"} da chave entregue.
+        {"id_pedido", "estado", "codigo", "aprovador"}. O código só vem se a chave for entregue logo.
 
     Raises:
         HTTPException 404: se o software não existir.
@@ -53,7 +72,7 @@ def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dic
     with bd.abrir_ligacao() as ligacao:
         # Tranca o colaborador primeiro: os pedidos dele em simultâneo esperam uns pelos outros.
         colaborador = repositorio.trancar_utilizador(ligacao, id_colaborador)
-        software = repositorio.obter_software(ligacao, id_software)
+        software = repositorio.trancar_software(ligacao, id_software)
         if software is None:
             raise HTTPException(status_code=404, detail="Esse software não existe.")
 
@@ -62,9 +81,10 @@ def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dic
             "id_responsavel": colaborador["id_responsavel"],
             "id_software": id_software,
             "comentario": justificacao,
+            "id_motivo_recusa": None,
         }
         try:
-            licenca = aplicar_regras_do_pedido(ligacao, id_colaborador, software)
+            licenca = aplicar_regras(ligacao, id_colaborador, software)
         except regras.RegraVioladaErro as erro:
             # A recusa também fica registada, com o motivo automático, para o administrador a ver.
             repositorio.inserir_pedido_novo(
@@ -73,24 +93,108 @@ def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dic
             ligacao.commit()
             raise
 
-        id_pedido = repositorio.inserir_pedido_novo(
-            ligacao, {**linha, "id_licenca": licenca["id_licenca"], "id_motivo_recusa": None, "estado": "Concluído"}
-        )
-    return {"id_pedido": id_pedido, "codigo": licenca["codigo"]}
+        if regras.precisa_de_aprovacao(colaborador, software):  # RNG01
+            estado, id_licenca, codigo, aprovador = "Pendente de aprovação", None, None, colaborador["nome_responsavel"]
+        else:
+            estado, id_licenca, codigo, aprovador = "Concluído", licenca["id_licenca"], licenca["codigo"], None
+        id_pedido = repositorio.inserir_pedido_novo(ligacao, {**linha, "id_licenca": id_licenca, "estado": estado})
+    return {"id_pedido": id_pedido, "estado": estado, "codigo": codigo, "aprovador": aprovador}
 
 
-def aplicar_regras_do_pedido(ligacao, id_colaborador: str, software: dict) -> dict:
-    """Aplica as regras do UC02 pela ordem do passo 4 e devolve a licença a entregar.
+def trancar_pedido_para_decidir(ligacao, id_pedido: int, utilizador: dict) -> dict:
+    """Lê um pedido pendente e confirma que o utilizador o pode decidir (UC04).
+
+    Tranca primeiro o colaborador dono do pedido, para dois aprovadores ao mesmo
+    tempo não decidirem o mesmo pedido duas vezes.
 
     Raises:
-        RegraVioladaErro: a primeira regra que falhar.
+        HTTPException 404: se o pedido não existir.
+        HTTPException 403: se o utilizador não for o responsável, um técnico ou um administrador.
+        RegraVioladaErro: RNG02 (o próprio pedido) ou RNG01 (já não está pendente).
     """
-    regras.verificar_software_pedivel(software)  # RNG09
-    com_chave = repositorio.listar_software_com_chave_ativa(ligacao, id_colaborador)
-    regras.verificar_sem_chave_ativa_do_software(com_chave, software["id_software"])  # RNG04
-    regras.verificar_limite_chaves(len(com_chave), config.MAX_CHAVES_ATIVAS)  # RNG06
-    livres = repositorio.trancar_licenca_livre(ligacao, software["id_software"])
-    return regras.escolher_licenca_livre(livres, date.today())  # RNG05
+    pedido = repositorio.obter_pedido_atual(ligacao, id_pedido)
+    if pedido is None:
+        raise HTTPException(status_code=404, detail="Esse pedido não existe.")
+    if not regras.pode_decidir_pedido(pedido, utilizador):
+        raise HTTPException(status_code=403, detail="Só o responsável, um técnico ou um administrador pode decidir este pedido.")
+    regras.verificar_nao_e_o_proprio_pedido(pedido, utilizador)  # RNG02
+    repositorio.trancar_utilizador(ligacao, pedido["id_colaborador"])
+    # Lê outra vez depois do trancamento: outro aprovador pode ter acabado de o decidir.
+    pedido = repositorio.obter_pedido_atual(ligacao, id_pedido)
+    regras.verificar_pedido_pendente(pedido)  # RNG01
+    return pedido
+
+
+def aprovar_pedido(id_pedido: int, utilizador: dict) -> dict:
+    """UC04: aprova o pedido e entrega a chave logo.
+
+    As regras voltam a ser aplicadas (por exemplo, a chave livre pode ter acabado entretanto).
+    Se falharem, o pedido fica «Rejeitado» com o motivo automático.
+
+    Returns:
+        {"id_pedido", "estado": "Concluído"}.
+
+    Raises:
+        HTTPException 403/404, RegraVioladaErro: ver `trancar_pedido_para_decidir` e `aplicar_regras`.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        pedido = trancar_pedido_para_decidir(ligacao, id_pedido, utilizador)
+        software = repositorio.trancar_software(ligacao, pedido["id_software"])
+        decisao = {"id_autor": utilizador["id_utilizador"], "comentario": None, "id_motivo_recusa": None}
+        try:
+            licenca = aplicar_regras(ligacao, pedido["id_colaborador"], software, id_pedido)
+        except regras.RegraVioladaErro as erro:
+            repositorio.inserir_decisao(
+                ligacao, pedido, {**decisao, "id_licenca": None, "id_motivo_recusa": erro.id_motivo_recusa, "estado": "Rejeitado"}
+            )
+            ligacao.commit()
+            raise
+        repositorio.inserir_decisao(ligacao, pedido, {**decisao, "id_licenca": licenca["id_licenca"], "estado": "Concluído"})
+    return {"id_pedido": id_pedido, "estado": "Concluído"}
+
+
+def rejeitar_pedido(id_pedido: int, utilizador: dict, id_motivo_recusa: str, comentario: str | None) -> dict:
+    """UC04: rejeita o pedido com um motivo de rejeição (RNG03).
+
+    Returns:
+        {"id_pedido", "estado": "Rejeitado"}.
+
+    Raises:
+        HTTPException 403/404, RegraVioladaErro: ver `trancar_pedido_para_decidir`;
+            RNG03 se o motivo não servir para rejeitar.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        pedido = trancar_pedido_para_decidir(ligacao, id_pedido, utilizador)
+        regras.verificar_motivo_de_rejeicao(repositorio.obter_motivo(ligacao, id_motivo_recusa))  # RNG03
+        repositorio.inserir_decisao(ligacao, pedido, {
+            "id_licenca": None,
+            "id_motivo_recusa": id_motivo_recusa,
+            "id_autor": utilizador["id_utilizador"],
+            "comentario": comentario,
+            "estado": "Rejeitado",
+        })
+    return {"id_pedido": id_pedido, "estado": "Rejeitado"}
+
+
+def listar_aprovacoes(utilizador: dict, todos: bool) -> list[dict]:
+    """UC04: pedidos à espera da decisão do utilizador.
+
+    Args:
+        todos: True para ver todos os pendentes (só técnicos e administradores, como substitutos).
+
+    Raises:
+        HTTPException 403: se um colaborador pedir `todos`.
+    """
+    if todos and utilizador["perfil"] not in regras.PERFIS_SUBSTITUTOS:
+        raise HTTPException(status_code=403, detail="Só técnicos e administradores podem ver todos os pendentes.")
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_pendentes(ligacao, utilizador["id_utilizador"], so_os_meus=not todos)
+
+
+def listar_motivos_de_rejeicao() -> list[dict]:
+    """Motivos que o aprovador pode escolher ao rejeitar (RNG03)."""
+    with bd.abrir_ligacao() as ligacao:
+        return repositorio.listar_motivos_por_categoria(ligacao, list(regras.CATEGORIAS_DE_REJEICAO))
 
 
 def listar_software() -> list[dict]:

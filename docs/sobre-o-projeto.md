@@ -12,14 +12,18 @@ No DEVPROJ, o enunciado do nosso grupo («Key Controller») pede uma coisa mais 
 
 Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que encaixava.
 
-- **Sem aprovação, por agora.** No CVDA, cada pedido passava pelo responsável do colaborador. Aqui a chave é entregue na hora. Deixámos a aprovação para uma fase opcional, mas o modelo de dados já guarda o responsável de cada pedido e já tem um campo para marcar o software que precisa de aprovação. Quando a quisermos ligar, não é preciso mudar as tabelas.
-- **Sem técnico a atribuir.** No CVDA, um técnico pegava no pedido e instalava o software. Aqui não há instalação: o sistema escolhe sozinho uma chave livre e entrega o código. Por isso, estados como «Em execução» existem no modelo mas não se usam.
+- **A aprovação mantém-se.** Como no CVDA, cada pedido passa pelo responsável do colaborador. O pedido de um responsável vai para o superior dele, e quem está no topo da hierarquia recebe a chave logo. Chegámos a pensar em entregar a chave na hora, como o enunciado sugere, mas decidimos que os pedidos tinham de seguir a hierarquia da empresa.
+- **Sem técnico a instalar.** No CVDA, um técnico pegava no pedido e instalava o software. Aqui não há instalação: quando o pedido é aprovado, o sistema escolhe sozinho uma chave livre e entrega o código. Os técnicos (e os administradores) passam a ter outro papel: podem aprovar ou rejeitar em substituição, quando o responsável não está. Por isso, estados como «Aprovado» e «Em execução» existem no modelo mas não se usam: a aprovação grava logo o pedido como concluído, com a chave.
 - **O mesmo modelo de dados.** Mantivemos o modelo em estrela que desenhámos na PL04, com os mesmos nomes de tabelas e campos, e acrescentámos só o mínimo (a lista está em [modelo-dados.md](modelo-dados.md)).
 - **Os mesmos códigos de requisitos.** As regras e os requisitos mantêm os códigos do CVDA (RF01, RNF03, RNG04, ...). As regras novas continuam a numeração a partir de RNG06. Assim, quem conhece o trabalho anterior encontra tudo no mesmo sítio.
 
 ## Como funciona, visto pelo utilizador
 
-**A Ana, colaboradora da Contabilidade**, abre a aplicação e entra com `ana.silva@empresa.pt`. Vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escreve para que precisa do Visual Studio e carrega no botão. O código aparece no ecrã, com um botão para o copiar. Se a seguir tentar pedir o PyCharm, o sistema recusa e explica porquê: já tem 3 chaves ativas, que é o limite.
+**A Ana, colaboradora da Contabilidade**, abre a aplicação e entra com `ana.silva@empresa.pt`. Vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escreve para que precisa do Visual Studio e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui, o responsável dela. Se a seguir tentar pedir o PyCharm, o sistema recusa e explica porquê: entre chaves e pedidos à espera, já chegou às 3.
+
+**O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e carrega em «Aprovar». Nesse momento, o sistema entrega a chave e a Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Se o Rui não concordar, rejeita e escolhe um motivo (por exemplo, «Já existe alternativa aprovada»).
+
+**O Pedro, técnico do Suporte IT**, entra em ação quando o Rui está de férias. Na mesma página, liga o filtro «Todos os pendentes» e decide o pedido em vez dele. Este filtro fica à parte de propósito, para os técnicos e administradores não terem a página cheia de pedidos que não lhes dizem respeito.
 
 **A Marta, administradora**, vai poder ver todos os utilizadores, o software, as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas. Se a Ana já não precisar do Acrobat, a Marta revoga a chave, e essa chave volta a ficar livre para outra pessoa. Esta parte é a próxima fase do trabalho.
 
@@ -28,17 +32,28 @@ Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que
 Quando alguém pede uma chave, o sistema verifica as regras sempre por esta ordem e para na primeira que falhar:
 
 1. **O programa pode ser pedido?** Tem de estar disponível e de precisar de chave. O Notepad++, por exemplo, é gratuito e aparece com a indicação «não precisa de chave». (RNG09)
-2. **Já tem uma chave deste programa?** Ninguém pode ter duas chaves ativas do mesmo software. (RNG04)
-3. **Já chegou ao limite?** Cada pessoa pode ter no máximo 3 chaves ativas. O número está numa configuração e pode mudar. (RNG06)
-4. **Há uma chave livre?** Só se entrega uma chave que esteja ativa, dentro da validade e que ninguém esteja a usar. Se houver várias, entrega-se a de número mais baixo. (RNG05)
+2. **Já tem um pedido deste programa em aberto?** Ninguém pode ter duas chaves do mesmo software, nem um pedido à espera de um programa de que já tem chave. (RNG04)
+3. **Já chegou ao limite?** Cada pessoa pode ter no máximo 3 chaves, contando as que já tem e os pedidos à espera de aprovação. Se os pedidos à espera não contassem, alguém podia pedir dez de uma vez. O número está numa configuração e pode mudar. (RNG06)
+4. **Há uma chave livre?** Tem de existir uma chave ativa, dentro da validade e que ninguém esteja a usar. (RNG05)
 
-Se uma regra falhar, não se entrega nada, mas **o pedido fica registado como recusado, com o motivo**. Assim, o administrador vê também as tentativas que não passaram. No CVDA isto não acontecia, e achámos que valia a pena.
+Se tudo passar, o pedido **fica à espera da aprovação** do responsável (RNG01). Só quem está no topo da hierarquia, sem responsável, recebe a chave logo.
+
+Quando o pedido é aprovado, o sistema **volta a verificar as mesmas regras**, porque entretanto as coisas podem ter mudado (por exemplo, as chaves livres podem ter acabado). Se continuar tudo bem, entrega a chave livre de número mais baixo.
+
+Se uma regra falhar, ao pedir ou ao aprovar, não se entrega nada, mas **o pedido fica registado como recusado, com o motivo**. Assim, o administrador vê também as tentativas que não passaram. No CVDA isto não acontecia, e achámos que valia a pena.
+
+Sobre quem aprova:
+
+- **Aprova o responsável do colaborador.** O pedido de um responsável vai para o superior dele, como no CVDA. (RNG02)
+- **Ninguém decide os seus próprios pedidos**, nem os técnicos nem os administradores. (RNG02)
+- **Técnicos e administradores podem substituir o responsável** em qualquer pedido pendente. Não há um campo «ausente» nem prazos: se o responsável não estiver, quem está no suporte decide. É mais simples e cobre também os casos em que não há responsável.
+- **Quem rejeita escolhe sempre um motivo de rejeição** (sem justificação suficiente, já existe alternativa, custo elevado, risco de segurança). O pedido fica fechado. (RNG03)
 
 Há ainda regras fora do pedido de chave:
 
 - **Só entra quem tem email da empresa** (`@empresa.pt`) e está registado no sistema. Se a palavra-passe estiver errada, a mensagem não diz se o erro foi no email ou na palavra-passe, para não dar pistas a quem esteja a tentar adivinhar. (RNG07)
 - **Só o administrador revoga chaves**, e tem de escolher um motivo. A chave revogada fica livre outra vez. (RNG08)
-- **O histórico nunca se altera** (RNF03). Cada mudança num pedido (criado, recusado, revogado) é uma linha nova na tabela, com quem a fez e quando. Nunca se apaga nem se edita uma linha. Para ter a certeza, a própria base de dados recusa qualquer tentativa de alterar ou apagar o histórico.
+- **O histórico nunca se altera** (RNF03). Cada mudança num pedido (criado, aprovado, recusado, revogado) é uma linha nova na tabela, com quem a fez e quando. Nunca se apaga nem se edita uma linha. Para ter a certeza, a própria base de dados recusa qualquer tentativa de alterar ou apagar o histórico.
 
 ## Porque é que está construído assim
 
@@ -66,12 +81,14 @@ Uma consequência interessante: a base de dados nunca guarda «esta chave está 
 
 ### Dois pedidos ao mesmo tempo
 
-E se duas pessoas pedirem a última chave do Power BI no mesmo segundo? Ou se a Ana carregar duas vezes seguidas e passar o limite? Tratámos disto com cuidado:
+E se dois pedidos da última chave do Power BI forem aprovados no mesmo segundo? Se a Ana carregar duas vezes seguidas e passar o limite? Se o Rui e o técnico aprovarem o mesmo pedido ao mesmo tempo? Tratámos disto com cuidado. Ao pedir e ao aprovar, o sistema faz duas coisas, sempre por esta ordem:
 
-- Ao pedir, o sistema **tranca primeiro a linha do colaborador**. Os pedidos da mesma pessoa esperam uns pelos outros, por isso o limite de 3 nunca é ultrapassado.
-- Depois, **tranca a chave que vai entregar** e salta as que outra pessoa já trancou. Duas pessoas nunca recebem a mesma chave.
+- **Tranca a linha do colaborador.** Tudo o que mexe nos pedidos da mesma pessoa espera pela vez. O limite de 3 nunca é ultrapassado e um pedido nunca é decidido duas vezes.
+- **Tranca a linha do software.** A escolha da chave de um programa também é feita um de cada vez, e cada um já vê a chave que o anterior entregou. Duas pessoas nunca recebem a mesma chave.
 
-Temos testes que fazem vários pedidos em simultâneo para confirmar as duas coisas.
+O trancamento usa `FOR NO KEY UPDATE`, não o `FOR UPDATE` mais conhecido. O `FOR UPDATE` também bloqueava a verificação das chaves estrangeiras quando se grava um pedido, e isso provocou um *deadlock* nos testes. Começámos por trancar a própria chave com `SKIP LOCKED`, mas percebemos que, no modo normal do PostgreSQL, isso podia deixar escapar uma chave já entregue por outra transação. Os dois problemas estão contados em [testes.md](testes.md).
+
+Temos testes que fazem vários pedidos e várias aprovações em simultâneo para confirmar tudo isto. Corremo-los dez vezes seguidas, sem falhas.
 
 ### Segurança
 
@@ -85,7 +102,7 @@ Temos testes que fazem vários pedidos em simultâneo para confirmar as duas coi
 
 Tentámos usar o mínimo possível de bibliotecas, para haver menos coisas a aprender e a explicar. No backend usamos o FastAPI, o psycopg (PostgreSQL), o bcrypt e o PyJWT. Para os testes, o pytest e o httpx2, de que o FastAPI precisa para testar a API. No frontend usamos o React, o React Router e o Vite, sem bibliotecas de componentes. Para os testes, o Vitest e a Testing Library. Todas as versões estão fixadas, para a aplicação se comportar igual em todos os computadores.
 
-Duas escolhas pequenas que parecem estranhas, e porque as fizemos:
+Algumas escolhas pequenas que parecem estranhas, e porque as fizemos:
 
 - **Os scripts SQL são copiados para dentro das imagens Docker** em vez de partilhados com o contentor. A partilha de pastas não funciona quando o Docker corre dentro de outro contentor, que foi o caso num dos ambientes onde trabalhámos. Copiar funciona em todo o lado. O preço é ter de fazer `--build` depois de mudar um `.sql`.
 - **O frontend precisa do Node 24.** O ambiente de testes do React (jsdom) deixou de funcionar com versões mais antigas.
@@ -96,7 +113,7 @@ A base de dados arranca com uma empresa fictícia, pensada para a demonstração
 
 **Pessoas** (todas com a palavra-passe `Demo1234!`):
 
-| Nome | Departamento | Perfil | Responsável |
+| Nome | Departamento | Perfil | Responsável (quem aprova) |
 |---|---|---|---|
 | Ana Silva | Contabilidade | Colaborador | Rui Costa |
 | Bruno Lopes | Contabilidade | Colaborador | Rui Costa |
@@ -109,6 +126,8 @@ A base de dados arranca com uma empresa fictícia, pensada para a demonstração
 | Marta Pinto | Suporte IT | Administrador | Helena Reis |
 
 Os emails seguem o padrão `nome.apelido@empresa.pt`.
+
+Todo o software com licença precisa de aprovação. O histórico de novembro já mostra a hierarquia a funcionar: os pedidos da Ana e do Bruno foram aprovados pelo Rui, os da Carla e do Diogo pela Sara, e o pedido do próprio Rui pela Helena.
 
 **Software e chaves:**
 
@@ -125,20 +144,21 @@ Os emails seguem o padrão `nome.apelido@empresa.pt`.
 É o que vamos mostrar na apresentação, e é também o teste automático de ponta a ponta:
 
 1. A Ana entra. Tem 2 chaves ativas (Power BI e Acrobat).
-2. Pede o Visual Studio e recebe o código. Fica com 3 de 3.
-3. Pede o PyCharm e é recusada: chegou ao **limite de chaves ativas**.
+2. Pede o Visual Studio. O pedido fica **à espera da aprovação** do Rui.
+3. Pede o PyCharm e é recusada: chegou ao **limite** (2 chaves + 1 pedido à espera).
 4. Tenta entrar com `ana@gmail.com` e é recusada: **tem de usar o email da empresa**.
-5. A Marta (administradora) entra, vê a recusa nos registos de atividade e **revoga** o Acrobat da Ana.
-6. A Ana vê o Acrobat como «Revogada», pede outra vez o PyCharm e agora recebe o código.
-7. A Carla pede o SAP GUI e é recusada: **não há chaves disponíveis**.
+5. O Rui entra, abre «Aprovações» e **aprova** o Visual Studio. A Ana passa a ver o código.
+6. A Marta (administradora) entra, vê a recusa nos registos de atividade e **revoga** o Acrobat da Ana.
+7. A Ana pede outra vez o PyCharm. O Rui não está, por isso o Pedro (técnico) abre «Aprovações», liga «Todos os pendentes» e **aprova em substituição**. A Ana recebe o código.
+8. A Carla pede o SAP GUI e é recusada: **não há chaves disponíveis**.
+9. A Helena, no topo da hierarquia, pede o Power BI e **recebe o código logo**, sem aprovação.
 
-No guião original, o passo 7 era do Bruno. Mas o Bruno já tem uma chave do SAP, e o sistema recusa-o antes por esse motivo («já tem uma chave ativa deste software»). Trocámos para a Carla, que não tem nenhuma, para a demonstração mostrar mesmo a falta de chaves.
+No guião original, o passo da falta de chaves era do Bruno. Mas o Bruno já tem uma chave do SAP, e o sistema recusa-o antes por esse motivo («já tem uma chave deste software»). Trocámos para a Carla, que não tem nenhuma, para a demonstração mostrar mesmo a falta de chaves.
 
 ## O que fica para depois
 
 Por ordem: primeiro a parte do administrador (consultas e revogar chaves), depois o teste de ponta a ponta e o manual de utilização. Só depois de tudo isso estar a funcionar pensamos nas fases opcionais:
 
-- aprovação pelo responsável, para alguns programas;
 - criar e editar utilizadores, software e chaves;
 - comentários nos pedidos;
 - notificações dentro da aplicação.

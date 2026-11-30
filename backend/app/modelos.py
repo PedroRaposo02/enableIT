@@ -34,3 +34,10 @@ class DadosPedidoChave(BaseModel):
         if not justificacao:
             raise ValueError("A justificação é obrigatória.")
         return justificacao
+
+
+class DadosRejeicao(BaseModel):
+    """Corpo de POST /api/aprovacoes/{id_pedido}/rejeitar (UC04). O motivo é obrigatório (RNG03)."""
+
+    id_motivo_recusa: str = Field(min_length=1, max_length=10)
+    comentario: str | None = Field(default=None, max_length=500)

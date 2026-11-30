@@ -69,7 +69,7 @@ erDiagram
         varchar id_software FK
         varchar id_licenca FK "chave entregue; vazio se recusado ou revogado"
         varchar id_motivo_recusa FK
-        varchar id_autor FK "★ quem fez esta alteração"
+        varchar id_autor FK "★ quem fez esta alteração (quem pede, aprova ou revoga)"
         varchar tipo "Instalação ou Ativação"
         text comentario
         varchar urgencia
@@ -103,6 +103,7 @@ erDiagram
 
 | Estado na `fact_pedido` | Rótulo |
 |---|---|
+| `Pendente de aprovação` | À espera de aprovação |
 | `Concluído` com licença | Ativa |
 | `Revogado` | Revogada |
 | `Rejeitado` | Recusado |
@@ -115,6 +116,6 @@ erDiagram
 | Estado `Revogado` | O enunciado pede a revogação de chaves. |
 | Coluna `fact_pedido.data` | Na PL04 o `timestamp` ligava à `dim_data` «pela parte da data». Numa base de dados real, a chave estrangeira precisa de uma coluna do tipo `DATE`. |
 | `dim_utilizador.palavra_passe_hash` | Para o login. Guarda-se só o hash bcrypt, nunca a palavra-passe. |
-| `dim_software.requer_aprovacao` | Deixa ligar mais tarde a aprovação pelo responsável só para alguns programas, sem mexer no resto. |
+| `dim_software.requer_aprovacao` | Diz que programas precisam da aprovação do responsável. Nos dados de teste, é todo o software com licença. |
 | Recusas gravadas na `fact_pedido` | Na PL03 um pedido inválido não ficava registado. Agora fica, com o motivo, para o administrador ver as tentativas recusadas. |
 | Motivos da categoria «Revogação» | A revogação reaproveita a `dim_motivo_recusa` em vez de criar uma tabela nova. |

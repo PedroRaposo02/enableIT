@@ -14,9 +14,10 @@ router = APIRouter(prefix="/api/pedidos", tags=["pedidos"])
     summary="Pedir chave",
     description=(
         "UC02. Aplica as regras por esta ordem: RNG09 → RNG04 → RNG06 → RNG05. "
-        "Se passarem, entrega a licença livre com o id mais baixo e responde 201 com o código. "
-        "Se uma falhar, grava o pedido como «Rejeitado» com o motivo e responde 409 com "
-        "`{codigo_regra, mensagem}`. Software e justificação são obrigatórios (RNF04)."
+        "Se passarem e o colaborador tiver responsável, o pedido fica «Pendente de aprovação» (RNG01) "
+        "e a resposta traz o nome do aprovador. No topo da hierarquia, a chave é entregue logo e a "
+        "resposta traz o código. Se uma regra falhar, grava o pedido como «Rejeitado» com o motivo e "
+        "responde 409 com `{codigo_regra, mensagem}`. Software e justificação são obrigatórios (RNF04)."
     ),
 )
 def pedir_chave(dados: DadosPedidoChave, utilizador: dict = Depends(seguranca.utilizador_atual)) -> dict:

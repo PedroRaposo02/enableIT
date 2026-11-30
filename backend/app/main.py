@@ -15,12 +15,12 @@ from starlette.exceptions import HTTPException
 
 from app import bd
 from app.regras import RegraVioladaErro
-from app.rotas import auth, pedidos, software
+from app.rotas import aprovacoes, auth, pedidos, software
 
 app = FastAPI(
     title="enableIT API",
     description="Key Controller: gestão de chaves de licenças de software (Grupo 2).",
-    version="0.2.0",
+    version="0.3.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     redoc_url=None,
@@ -29,6 +29,7 @@ app = FastAPI(
 app.include_router(auth.router)
 app.include_router(software.router)
 app.include_router(pedidos.router)
+app.include_router(aprovacoes.router)
 
 
 @app.exception_handler(RegraVioladaErro)

@@ -49,7 +49,7 @@ COMMENT ON COLUMN dim_software.fabricante IS 'Fabricante (ex.: Microsoft).';
 COMMENT ON COLUMN dim_software.versao IS 'Versão (ex.: 2.137).';
 COMMENT ON COLUMN dim_software.requer_licenca IS 'Precisa de chave por utilizador?';
 COMMENT ON COLUMN dim_software.disponivel IS 'Aparece na lista para novos pedidos?';
-COMMENT ON COLUMN dim_software.requer_aprovacao IS '★ Precisa de aprovação do responsável. Só para a fase opcional A.';
+COMMENT ON COLUMN dim_software.requer_aprovacao IS '★ Se sim, o pedido precisa de aprovação do responsável (RNG01).';
 
 -- ============================================================
 -- dim_licenca: uma linha por chave
@@ -145,7 +145,7 @@ COMMENT ON COLUMN fact_pedido.id_tecnico IS 'Técnico. Não se usa no fluxo prin
 COMMENT ON COLUMN fact_pedido.id_software IS 'Programa pedido.';
 COMMENT ON COLUMN fact_pedido.id_licenca IS 'Chave entregue; vazio se recusado ou revogado.';
 COMMENT ON COLUMN fact_pedido.id_motivo_recusa IS 'Motivo da recusa ou da revogação.';
-COMMENT ON COLUMN fact_pedido.id_autor IS '★ Quem fez esta alteração (o colaborador ao pedir, o administrador ao revogar).';
+COMMENT ON COLUMN fact_pedido.id_autor IS '★ Quem fez esta alteração (o colaborador ao pedir, o aprovador ao aprovar ou rejeitar, o administrador ao revogar).';
 COMMENT ON COLUMN fact_pedido.tipo IS 'Instalação ou Ativação. Pedir chave = Ativação.';
 COMMENT ON COLUMN fact_pedido.comentario IS 'Na criação, a justificação; na revogação, detalhes do motivo.';
 COMMENT ON COLUMN fact_pedido.urgencia IS 'baixa, média ou alta. Não se usa no fluxo principal.';

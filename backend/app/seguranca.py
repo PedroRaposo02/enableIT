@@ -35,7 +35,7 @@ def criar_token(utilizador: dict) -> str:
     """Cria o JWT da sessão com os dados do utilizador que a aplicação precisa.
 
     Args:
-        utilizador: linha da dim_utilizador (id_utilizador, nome, email, perfil).
+        utilizador: linha da dim_utilizador (id_utilizador, nome, email, perfil, e_responsavel).
 
     Returns:
         O token assinado, para ir no cookie `sessao`.
@@ -45,6 +45,7 @@ def criar_token(utilizador: dict) -> str:
         "nome": utilizador["nome"],
         "email": utilizador["email"],
         "perfil": utilizador["perfil"],
+        "e_responsavel": utilizador["e_responsavel"],
         "exp": datetime.now(timezone.utc) + DURACAO_SESSAO,
     }
     return jwt.encode(dados, config.JWT_SEGREDO, algorithm="HS256")
@@ -57,7 +58,7 @@ def utilizador_atual(sessao: str | None = Cookie(default=None)) -> dict:
         sessao: o valor do cookie `sessao` (o FastAPI lê-o do pedido).
 
     Returns:
-        Dicionário com id_utilizador, nome, email e perfil.
+        Dicionário com id_utilizador, nome, email, perfil e e_responsavel (se tem alguém a seu cargo).
 
     Raises:
         HTTPException 401: se não houver sessão, ou se o token for inválido ou tiver expirado.
@@ -73,6 +74,7 @@ def utilizador_atual(sessao: str | None = Cookie(default=None)) -> dict:
         "nome": dados["nome"],
         "email": dados["email"],
         "perfil": dados["perfil"],
+        "e_responsavel": dados["e_responsavel"],
     }
 
 

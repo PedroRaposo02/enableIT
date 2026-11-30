@@ -54,33 +54,35 @@ def verificar_software_pedivel(software: dict) -> None:
         )
 
 
-def verificar_sem_chave_ativa_do_software(softwares_com_chave_ativa: list[str], id_software: str) -> None:
-    """RNG04: um colaborador não pode ter duas chaves ativas do mesmo software.
+def verificar_sem_pedido_em_aberto_do_software(softwares_em_aberto: list[str], id_software: str) -> None:
+    """RNG04: um só pedido em aberto por software (à espera de aprovação ou com a chave ativa).
 
     Args:
-        softwares_com_chave_ativa: ids do software de que o colaborador já tem chave ativa.
+        softwares_em_aberto: ids do software de que o colaborador tem um pedido em aberto.
         id_software: software pedido agora.
 
     Raises:
-        RegraVioladaErro: com o motivo M02, se já tiver uma chave ativa deste software.
+        RegraVioladaErro: com o motivo M02, se já tiver um pedido em aberto deste software.
     """
-    if id_software in softwares_com_chave_ativa:
-        raise RegraVioladaErro("RNG04", "M02", "Já tem uma chave ativa para este software.")
+    if id_software in softwares_em_aberto:
+        raise RegraVioladaErro(
+            "RNG04", "M02", "Já tem uma chave ativa ou um pedido à espera de aprovação para este software."
+        )
 
 
-def verificar_limite_chaves(chaves_ativas: int, maximo: int) -> None:
-    """RNG06: limite de chaves ativas por colaborador.
+def verificar_limite_chaves(pedidos_em_aberto: int, maximo: int) -> None:
+    """RNG06: limite de chaves por colaborador (ativas e à espera de aprovação).
 
     Args:
-        chaves_ativas: quantas chaves ativas o colaborador tem agora.
+        pedidos_em_aberto: quantas chaves ativas e pedidos pendentes o colaborador tem agora.
         maximo: o limite (MAX_CHAVES_ATIVAS, por omissão 3).
 
     Raises:
-        RegraVioladaErro: com o motivo M01, se já tiver o máximo de chaves ativas.
+        RegraVioladaErro: com o motivo M01, se já tiver chegado ao limite.
     """
-    if chaves_ativas >= maximo:
+    if pedidos_em_aberto >= maximo:
         raise RegraVioladaErro(
-            "RNG06", "M01", f"Atingiu o limite de {maximo} chaves ativas."
+            "RNG06", "M01", f"Atingiu o limite de {maximo} chaves (ativas ou à espera de aprovação)."
         )
 
 
@@ -106,3 +108,72 @@ def escolher_licenca_livre(licencas_livres: list[dict], hoje: date) -> dict:
     if not validas:
         raise RegraVioladaErro("RNG05", "M03", "Não há chaves disponíveis para este software.")
     return min(validas, key=lambda licenca: licenca["id_licenca"])
+
+
+# --- Aprovação (UC04) ---
+
+# RNG03: categorias de motivos que servem para rejeitar um pedido.
+CATEGORIAS_DE_REJEICAO = ("Sem justificação", "Alternativa existente", "Custo/licenças", "Segurança")
+
+PERFIS_SUBSTITUTOS = ("Técnico", "Administrador")
+
+
+def precisa_de_aprovacao(colaborador: dict, software: dict) -> bool:
+    """RNG01: o pedido fica à espera de aprovação?
+
+    Args:
+        colaborador: linha da dim_utilizador, com "id_responsavel".
+        software: linha da dim_software, com "requer_aprovacao".
+
+    Returns:
+        True se o software precisar de aprovação e o colaborador tiver responsável.
+        Quem está no topo da hierarquia (sem responsável) recebe a chave logo.
+    """
+    return software["requer_aprovacao"] and colaborador["id_responsavel"] is not None
+
+
+def pode_decidir_pedido(pedido: dict, utilizador: dict) -> bool:
+    """UC04: o utilizador pode aprovar ou rejeitar este pedido?
+
+    Pode o responsável do pedido (`id_responsavel`) e, como substitutos, qualquer
+    técnico ou administrador (por exemplo, se o responsável não estiver).
+
+    Args:
+        pedido: estado atual do pedido, com "id_responsavel".
+        utilizador: utilizador da sessão, com "id_utilizador" e "perfil".
+    """
+    return pedido["id_responsavel"] == utilizador["id_utilizador"] or utilizador["perfil"] in PERFIS_SUBSTITUTOS
+
+
+def verificar_nao_e_o_proprio_pedido(pedido: dict, utilizador: dict) -> None:
+    """RNG02: ninguém aprova nem rejeita os seus próprios pedidos.
+
+    Raises:
+        RegraVioladaErro: se o pedido for do próprio utilizador.
+    """
+    if pedido["id_colaborador"] == utilizador["id_utilizador"]:
+        raise RegraVioladaErro("RNG02", None, "Não pode aprovar nem rejeitar os seus próprios pedidos.")
+
+
+def verificar_pedido_pendente(pedido: dict) -> None:
+    """RNG01: só se decide um pedido que está à espera de aprovação.
+
+    Raises:
+        RegraVioladaErro: se o pedido já foi aprovado, rejeitado ou revogado.
+    """
+    if pedido["estado"] != "Pendente de aprovação":
+        raise RegraVioladaErro("RNG01", None, "Este pedido já não está à espera de aprovação.")
+
+
+def verificar_motivo_de_rejeicao(motivo: dict | None) -> None:
+    """RNG03: um pedido rejeitado tem de ter um motivo de rejeição.
+
+    Args:
+        motivo: linha da dim_motivo_recusa escolhida, ou None se não existir.
+
+    Raises:
+        RegraVioladaErro: se o motivo não existir ou for de outra categoria
+            (os automáticos e os de revogação não servem para rejeitar).
+    """
+    if motivo is None or motivo["categoria"] not in CATEGORIAS_DE_REJEICAO:
+        raise RegraVioladaErro("RNG03", None, "Escolha um motivo de rejeição da lista.")

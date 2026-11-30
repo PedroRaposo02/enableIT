@@ -7,6 +7,7 @@ export type Utilizador = {
   nome: string
   email: string
   perfil: 'Colaborador' | 'Técnico' | 'Administrador'
+  e_responsavel: boolean // tem pessoas a seu cargo (vê «Aprovações»)
 }
 
 export type Software = {
@@ -18,7 +19,24 @@ export type Software = {
   chaves_livres: number
 }
 
-export type ChaveEntregue = { id_pedido: number; codigo: string }
+/** Resposta de «Pedir chave»: fica à espera de aprovação, ou traz logo o código (topo da hierarquia). */
+export type RespostaPedido = {
+  id_pedido: number
+  estado: string
+  codigo: string | null
+  aprovador: string | null
+}
+
+export type PedidoPendente = {
+  id_pedido: number
+  data_pedido: string
+  colaborador: string
+  software: string
+  justificacao: string
+  aprovador: string | null
+}
+
+export type Motivo = { id_motivo_recusa: string; motivo: string; categoria: string }
 
 export type MeuPedido = {
   id_pedido: number
@@ -108,7 +126,7 @@ export function listarSoftware() {
 
 /** UC02: pede uma chave. Num 409, o ErroApi traz a mensagem da regra. */
 export function pedirChave(idSoftware: string, justificacao: string) {
-  return pedido<ChaveEntregue>('/pedidos', {
+  return pedido<RespostaPedido>('/pedidos', {
     method: 'POST',
     body: JSON.stringify({ id_software: idSoftware, justificacao }),
   })
@@ -122,4 +140,27 @@ export function listarMeusPedidos() {
 /** UC03: todas as alterações de um pedido. */
 export function obterHistorico(idPedido: number) {
   return pedido<LinhaHistorico[]>(`/pedidos/${idPedido}/historico`)
+}
+
+/** UC04: pedidos à espera da minha decisão; com `todos`, todos os pendentes (técnicos e admins). */
+export function listarAprovacoes(todos: boolean) {
+  return pedido<PedidoPendente[]>(`/aprovacoes${todos ? '?todos=true' : ''}`)
+}
+
+/** RNG03: motivos que se podem escolher ao rejeitar. */
+export function listarMotivosRejeicao() {
+  return pedido<Motivo[]>('/aprovacoes/motivos')
+}
+
+/** UC04: aprova o pedido (a chave é entregue logo ao colaborador). */
+export function aprovarPedido(idPedido: number) {
+  return pedido<{ id_pedido: number; estado: string }>(`/aprovacoes/${idPedido}/aprovar`, { method: 'POST' })
+}
+
+/** UC04: rejeita o pedido com um motivo e um comentário opcional. */
+export function rejeitarPedido(idPedido: number, idMotivo: string, comentario: string) {
+  return pedido<{ id_pedido: number; estado: string }>(`/aprovacoes/${idPedido}/rejeitar`, {
+    method: 'POST',
+    body: JSON.stringify({ id_motivo_recusa: idMotivo, comentario: comentario.trim() || null }),
+  })
 }

@@ -1,6 +1,6 @@
 # enableIT
 
-O enableIT é uma pequena aplicação interna para gerir chaves de licenças de software. A ideia é simples: um colaborador entra com o email da empresa, escolhe o programa de que precisa e recebe logo o código da chave, se as regras o permitirem. Do outro lado, o administrador vê quem tem que chaves, consulta o histórico e pode revogar uma chave quando é preciso.
+O enableIT é uma pequena aplicação interna para gerir chaves de licenças de software. A ideia é simples: um colaborador entra com o email da empresa e pede a chave do programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, nesse momento, o sistema entrega o código, se as regras o permitirem. Do outro lado, o administrador vê quem tem que chaves, consulta o histórico e pode revogar uma chave quando é preciso.
 
 É o projeto do Grupo 2 da Academia Natixis, no módulo DEVPROJ SUP, e continua o trabalho que fizemos no CVDA. Somos a Inês Rodrigues, a Inês Silva, o João Costa e o Pedro Raposo.
 
@@ -10,8 +10,9 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 
 - Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
 - Ver o software disponível e quantas chaves livres há de cada um.
-- Pedir uma chave e receber o código, com um botão para o copiar.
-- Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves ativas, já ter uma chave do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
+- Pedir uma chave. O pedido fica à espera da aprovação do responsável. Quem está no topo da hierarquia recebe o código logo.
+- Ser recusado com uma mensagem clara quando uma regra não deixa: limite de 3 chaves (contando as que estão à espera), já ter uma chave ou um pedido do mesmo programa, não haver chaves livres, ou o programa não precisar de chave.
+- Aprovar ou rejeitar pedidos na página «Aprovações». Quem aprova é o responsável do colaborador. Técnicos e administradores podem decidir qualquer pedido pendente, em substituição, com o filtro «Todos os pendentes».
 - Ver «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
 
 A parte do administrador (consultar utilizadores, software, chaves e registos de atividade, e revogar chaves) é a próxima fase.
@@ -46,10 +47,11 @@ Todos usam a palavra-passe **`Demo1234!`**.
 | Quem | Email | Perfil | Para que serve na demonstração |
 |---|---|---|---|
 | Ana Silva | ana.silva@empresa.pt | Colaborador | Começa com 2 chaves (Power BI e Acrobat) e chega ao limite |
-| Bruno Lopes | bruno.lopes@empresa.pt | Colaborador | Tem uma das chaves do SAP GUI |
+| Rui Costa | rui.costa@empresa.pt | Colaborador, responsável da Contabilidade | Aprova os pedidos da Ana e do Bruno |
 | Carla Mendes | carla.mendes@empresa.pt | Colaborador | Pede o SAP GUI e fica sem chave, porque já não há livres |
-| Diogo Ferreira | diogo.ferreira@empresa.pt | Colaborador | Tem uma chave do Visual Studio |
-| Marta Pinto | marta.pinto@empresa.pt | Administrador | Revoga chaves (na próxima fase) |
+| Helena Reis | helena.reis@empresa.pt | Colaborador, topo da hierarquia | Recebe as chaves logo, sem aprovação, e aprova os pedidos dos responsáveis |
+| Pedro Santos | pedro.santos@empresa.pt | Técnico | Aprova em substituição quando o responsável não está |
+| Marta Pinto | marta.pinto@empresa.pt | Administrador | Revoga chaves (na próxima fase) e também pode aprovar em substituição |
 
 Há mais alguns utilizadores (os responsáveis das equipas, a diretora e um técnico). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
 
