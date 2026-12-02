@@ -130,3 +130,25 @@ test('«Nova chave» abre o modal: só o software com chave, código já gerado,
   const [, opcoes] = fetchFalso.mock.calls.find(([url, o]) => url === '/api/admin/licencas' && o?.method === 'POST')!
   expect(JSON.parse(opcoes!.body as string)).toMatchObject({ id_software: 'SW001' })
 })
+
+test('nos registos, uma resposta atrasada de um filtro antigo não substitui a do filtro atual', async () => {
+  const registo = (colaborador: string) => ({
+    timestamp: '2026-12-02T11:15:31+00:00', id_pedido: 1100, colaborador, software: 'Visual Studio Professional',
+    id_licenca: null, estado: 'Aprovado', motivo: null, comentario: null, autor: 'Rui Costa',
+  })
+  const pagina = (colaborador: string) => new Response(JSON.stringify({ registos: [registo(colaborador)], total: 1, pagina: 1, por_pagina: 50 }))
+  let soltarAntiga: () => void = () => {}
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (!url.includes('/registos')) return new Response(JSON.stringify([]))
+    if (url.includes('estado=')) return pagina('Filtro atual')
+    // A primeira resposta (sem o filtro do estado) fica presa e só chega no fim.
+    return new Promise<Response>((resolver) => { soltarAntiga = () => resolver(pagina('Filtro antigo')) })
+  }))
+  render(<Registos />)
+  fireEvent.change(await screen.findByLabelText('Estado'), { target: { value: 'Aprovado' } })
+  expect(await screen.findByText('Filtro atual')).toBeTruthy()
+  soltarAntiga()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByText('Filtro antigo')).toBeNull()
+  expect(screen.getByText('Filtro atual')).toBeTruthy()
+})

@@ -12,7 +12,8 @@ import {
 } from '../../api.ts'
 import Estado from '../../componentes/Estado.tsx'
 
-const ESTADOS = ['Pendente de aprovação', 'Concluído', 'Rejeitado', 'Revogado']
+// Os estados da fact_pedido, pela ordem do fluxo (os mesmos do CHECK em db/01_schema.sql).
+const ESTADOS = ['Pendente de aprovação', 'Aprovado', 'Em execução', 'Concluído', 'Rejeitado', 'Revogado']
 const SEM_FILTROS: FiltrosRegistos = { id_utilizador: '', id_software: '', estado: '', desde: '', ate: '' }
 
 /** Tabela dos registos, com filtros por utilizador, software, estado e datas, e paginação. */
@@ -30,9 +31,15 @@ function Registos() {
   }, [])
 
   useEffect(() => {
+    // Cada filtro novo faz um pedido novo. Se a resposta de um pedido antigo chegar depois,
+    // é ignorada: senão a tabela podia ficar com registos que não batem com os filtros escolhidos.
+    let atual = true
     listarRegistos(filtros, pagina)
-      .then(setResultado)
-      .catch(() => setErro('Não foi possível carregar os registos.'))
+      .then((resposta) => atual && setResultado(resposta))
+      .catch(() => atual && setErro('Não foi possível carregar os registos.'))
+    return () => {
+      atual = false // os filtros mudaram: este pedido já não interessa
+    }
   }, [filtros, pagina])
 
   /** Muda um filtro e volta à primeira página. */

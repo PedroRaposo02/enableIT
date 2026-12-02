@@ -126,7 +126,10 @@ test('guião de demonstração', async ({ page }) => {
     await page.getByRole('link', { name: 'Registos de atividade' }).click()
     await page.getByLabel('Colaborador').selectOption({ label: 'Ana Silva' })
     await page.getByLabel('Estado').selectOption('Concluído')
-    await expect(page.getByRole('row', { name: /Visual Studio Professional/ })).toContainText('Pedro Santos')
+    // Espera pela tabela já filtrada: até a resposta chegar, ainda se veem as 4 linhas do pedido da Ana.
+    const entrega = page.getByRole('row', { name: /Visual Studio Professional/ })
+    await expect(entrega).toHaveCount(1)
+    await expect(entrega).toContainText('Pedro Santos')
     await capturar(page, '07a-marta-registos-da-ana')
     await page.getByRole('link', { name: 'Utilizadores' }).click()
     await page.getByRole('link', { name: 'Ana Silva' }).click()
