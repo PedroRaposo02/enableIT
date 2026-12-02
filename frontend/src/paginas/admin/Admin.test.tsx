@@ -1,8 +1,10 @@
 // Testes das páginas de administração (camada de apresentação), com a API simulada.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import Chaves from './Chaves.tsx'
 import Registos from './Registos.tsx'
+import Utilizador from './Utilizador.tsx'
 
 afterEach(() => {
   cleanup()
@@ -51,4 +53,34 @@ test('os filtros dos registos vão no pedido à API', async () => {
   await vi.waitFor(() =>
     expect(fetchFalso).toHaveBeenCalledWith('/api/admin/registos?pagina=1&estado=Rejeitado', expect.anything()),
   )
+})
+
+test('na ficha do utilizador, cada pedido abre o seu histórico', async () => {
+  const ficha = {
+    utilizador: { id_utilizador: 'U001', nome: 'Ana Silva', email: 'ana.silva@empresa.pt', departamento: 'Contabilidade', perfil: 'Colaborador', responsavel: 'Rui Costa' },
+    pedidos: [{ id_pedido: 1024, software: 'Power BI Pro', tipo: 'Ativação', codigo: 'AAAAA-BBBBB', estado: 'Concluído', data_pedido: '2026-11-02T09:00:00+00:00', licenca_expirada: false }],
+  }
+  const historico = [
+    { timestamp: '2026-11-02T09:00:00+00:00', estado: 'Pendente de aprovação', id_licenca: null, motivo: null, comentario: 'Relatórios mensais.', autor: 'Ana Silva' },
+    { timestamp: '2026-11-02T10:00:00+00:00', estado: 'Aprovado', id_licenca: null, motivo: null, comentario: null, autor: 'Rui Costa' },
+  ]
+  const fetchFalso = vi.fn(async (url: string) => {
+    if (url.includes('/historico')) return new Response(JSON.stringify(historico))
+    if (url.includes('/motivos')) return new Response(JSON.stringify(MOTIVOS))
+    return new Response(JSON.stringify(ficha))
+  })
+  vi.stubGlobal('fetch', fetchFalso)
+  render(
+    <MemoryRouter initialEntries={['/admin/utilizadores/U001']}>
+      <Routes>
+        <Route path="/admin/utilizadores/:idUtilizador" element={<Utilizador />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Histórico' }))
+  expect(await screen.findByText('«Relatórios mensais.»')).toBeTruthy()
+  expect(screen.getByText('Aprovado')).toBeTruthy()
+  expect(fetchFalso).toHaveBeenCalledWith('/api/pedidos/1024/historico', expect.anything())
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar histórico' }))
+  expect(screen.queryByText('«Relatórios mensais.»')).toBeNull()
 })

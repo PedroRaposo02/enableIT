@@ -83,7 +83,7 @@
 }
 
 .opcao-indisponivel {
-  cursor: default;
+  cursor: not-allowed;
   background: var(--papel);
   border-style: dashed;
 }

@@ -62,3 +62,18 @@
   color: var(--espera);
   font-weight: 600;
 }
+
+/* Entregas, pedido em execução: quantas chaves há para entregar. Sem chaves, em âmbar. */
+.aviso-chaves-livres {
+  margin: var(--e3) 0;
+  background: var(--ok-fundo);
+  border-color: var(--ok);
+}
+
+.aviso-sem-chaves {
+  margin: var(--e3) 0;
+  color: var(--espera);
+  background: var(--espera-fundo);
+  border-color: var(--espera);
+  font-weight: 500;
+}

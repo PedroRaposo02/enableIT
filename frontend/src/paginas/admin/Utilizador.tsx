@@ -1,43 +1,11 @@
 // Administração · Ficha de um utilizador (camada de apresentação).
-// Os dados da pessoa, as chaves ativas (com «Revogar», UC11) e todos os pedidos dela.
+// Os dados da pessoa, as chaves ativas (com «Revogar», UC11) e todos os pedidos dela, com o histórico de cada um.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErroApi, listarMotivosRevogacao, obterFichaUtilizador, revogarChave, type FichaUtilizador, type Motivo, type MeuPedido } from '../../api.ts'
-import Estado from '../../componentes/Estado.tsx'
 import EtiquetaChave from '../../componentes/EtiquetaChave.tsx'
 import FormularioMotivo from '../../componentes/FormularioMotivo.tsx'
-import { formatarData, rotuloEstado } from '../MinhasChaves.tsx'
-
-/** Tabela com todos os pedidos da pessoa, do mais recente para o mais antigo. */
-function TabelaPedidos({ pedidos }: { pedidos: MeuPedido[] }) {
-  if (pedidos.length === 0) return <p className="vazio">Esta pessoa ainda não fez nenhum pedido.</p>
-  return (
-    <div className="tabela">
-      <table>
-        <thead>
-          <tr>
-            <th>Pedido</th>
-            <th>Software</th>
-            <th className="coluna-opcional">Pedido em</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pedidos.map((p) => (
-            <tr key={p.id_pedido}>
-              <td>{p.id_pedido}</td>
-              <td>{p.software}</td>
-              <td className="coluna-opcional">{formatarData(p.data_pedido)}</td>
-              <td>
-                <Estado texto={rotuloEstado(p.estado, p.codigo !== null)} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+import TabelaPedidos, { formatarData } from '../../componentes/TabelaPedidos.tsx'
 
 /** Ficha do utilizador: dados, chaves ativas (com «Revogar») e pedidos. */
 function Utilizador() {
@@ -125,7 +93,11 @@ function Utilizador() {
       )}
 
       <h3 className="ficha-titulo">Pedidos</h3>
-      <TabelaPedidos pedidos={pedidos} />
+      {pedidos.length === 0 ? (
+        <p className="vazio">Esta pessoa ainda não fez nenhum pedido.</p>
+      ) : (
+        <TabelaPedidos pedidos={pedidos} mostrarNumero />
+      )}
     </>
   )
 }

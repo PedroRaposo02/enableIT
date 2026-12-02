@@ -170,6 +170,22 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Tudo o que se carrega mostra a mão: caixas de seleção, opções, listas e as etiquetas que as envolvem.
+   O que está desativado mostra o cursor de «não permitido». */
+input[type='checkbox'],
+input[type='radio'],
+select,
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  cursor: pointer;
+}
+
+input:disabled,
+select:disabled,
+label:has(> input:disabled) {
+  cursor: not-allowed;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

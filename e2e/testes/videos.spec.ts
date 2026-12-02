@@ -79,7 +79,7 @@ async function pedirChave(page: Page, software: string, justificacao: string) {
   await page.getByRole('button', { name: `Pedir ${software}` }).click()
 }
 
-/** Abre o histórico de um pedido em «As minhas chaves» e desce até ele (estado: para escolher entre pedidos do mesmo programa). */
+/** Abre o histórico de um pedido (em «As minhas chaves» ou na ficha do utilizador) e desce até ele (estado: para escolher entre pedidos do mesmo programa). */
 async function abrirHistorico(page: Page, software: string, estado: string) {
   const linha = page.getByRole('row', { name: new RegExp(software) }).filter({ hasText: estado })
   await linha.getByRole('button', { name: 'Histórico' }).click()
@@ -259,6 +259,8 @@ test('10 gerir as chaves de um utilizador e revogar', async ({ browser, baseURL 
     await escolherNaLista(page, 'Motivo', { label: 'Já não precisa do software' })
     await page.getByRole('button', { name: 'Revogar a chave do Adobe Acrobat Pro' }).click()
     await expect(page.getByRole('status')).toContainText('revogada')
+    await abrirHistorico(page, 'Adobe Acrobat Pro', 'Revogada')
+    await legenda(page, 'Cada pedido da ficha abre o seu histórico: quem pediu, aprovou, entregou e revogou.')
     await page.getByRole('link', { name: 'Chaves', exact: true }).click()
     await page.getByRole('row', { name: /L0020/ }).scrollIntoViewIfNeeded()
     await legenda(page, 'A chave fica «Revogada» e nunca volta a ser entregue.')
@@ -292,9 +294,16 @@ test('12 sem chaves livres', async ({ browser, baseURL }) => {
     await aprovarComo(page, 'Carla Mendes')
     await sair(page)
     await entrar(page, 'pedro.santos@empresa.pt', 'O Pedro vê que não há chaves livres do SAP GUI.')
-    await assumirEEntregar(page, 'Carla Mendes')
-    await expect(page.getByRole('alert')).toContainText('Não há chaves livres')
-    await legenda(page, 'Sem chaves, o pedido é recusado e fica registado com o motivo (RNG05).')
+    await page.getByRole('link', { name: 'Entregas' }).click()
+    const cartao = page.getByRole('listitem', { name: 'Pedido de Carla Mendes' })
+    await cartao.getByRole('button', { name: 'Assumir' }).click()
+    await expect(cartao.getByRole('button', { name: 'Entregar chave' })).toBeDisabled()
+    await legenda(page, 'Em execução, o aviso diz que não há chaves e «Entregar chave» fica desativado (RNG05).')
+    await cartao.getByRole('button', { name: 'Rejeitar' }).click()
+    await escolherNaLista(page, 'Motivo', { label: 'Custo elevado' })
+    await page.getByRole('button', { name: 'Rejeitar o pedido de Carla Mendes' }).click()
+    await expect(page.getByRole('status')).toContainText('rejeitado')
+    await legenda(page, 'Sem chaves para entregar, o Pedro rejeita o pedido com um motivo.')
   })
 })
 

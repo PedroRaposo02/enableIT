@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
-import { rotuloEstado } from './paginas/MinhasChaves.tsx'
+import { rotuloEstado } from './componentes/TabelaPedidos.tsx'
 
 afterEach(() => {
   cleanup()

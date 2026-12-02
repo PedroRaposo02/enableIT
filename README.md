@@ -11,10 +11,10 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 - Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
 - Pedir um programa: com chave (Power BI, Visual Studio...) ou só a instalação (Notepad++). Quem pede não vê nada sobre chaves livres. O que já tem ou já pediu aparece bloqueado.
 - **Aprovações**: o responsável aprova ou rejeita (com um motivo). Técnicos e administradores podem decidir em substituição, com o filtro «Todos os pendentes». Quem não tem responsável, e os técnicos, fazem pedidos que seguem logo para o Suporte IT.
-- **Entregas** (técnicos): assumir um pedido aprovado e entregar a chave, escolhida automaticamente, ou marcar como instalado. Aqui vê-se quantas chaves livres há. Sem chaves, o pedido é recusado.
+- **Entregas** (técnicos): assumir um pedido aprovado e entregar a chave, escolhida automaticamente, ou marcar como instalado. Aqui vê-se quantas chaves livres há: um pedido em execução tem um aviso com esse número. Sem chaves, o aviso diz que não há nenhuma disponível e «Entregar chave» fica desativado; o técnico espera que fique uma livre ou rejeita o pedido.
 - Limites: no máximo 3 pedidos em curso por pessoa, e nunca dois do mesmo programa.
 - «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
-- **Administração**: utilizadores (cada um com uma ficha, onde se veem e revogam as chaves dessa pessoa), software com os totais, todas as chaves com quem as usa, e registos de atividade com filtros. Uma chave revogada fica «Revogada» e nunca volta a ser entregue.
+- **Administração**: utilizadores (cada um com uma ficha, onde se veem e revogam as chaves dessa pessoa e se abre o histórico de cada pedido dela), software com os totais, todas as chaves com quem as usa, e registos de atividade com filtros. Uma chave revogada fica «Revogada» e nunca volta a ser entregue.
 
 ## Como pôr a correr
 

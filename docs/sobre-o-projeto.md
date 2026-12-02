@@ -23,9 +23,9 @@ Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que
 
 **O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e aprova. O pedido segue para o Suporte IT. O Rui nunca vê chaves nem códigos.
 
-**O Pedro, técnico do Suporte IT**, abre «Entregas». Vê os pedidos aprovados e, para cada programa, quantas chaves livres há. Assume o pedido da Ana (fica «Em execução» em nome dele) e carrega em «Entregar chave»: o sistema dá a chave livre de número mais baixo e o pedido fica «Concluído». A Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Se não houver chaves livres, o pedido fica recusado com esse motivo. Nos programas sem chave, como o Notepad++, o Pedro instala-o e marca-o como instalado. Quando um responsável está de férias, o Pedro também pode aprovar no lugar dele, com o filtro «Todos os pendentes».
+**O Pedro, técnico do Suporte IT**, abre «Entregas». Vê os pedidos aprovados e, para cada programa, quantas chaves livres há. Assume o pedido da Ana (fica «Em execução» em nome dele) e carrega em «Entregar chave»: o sistema dá a chave livre de número mais baixo e o pedido fica «Concluído». A Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Num pedido em execução, um aviso diz-lhe quantas chaves livres há. Se não houver nenhuma, o aviso diz que não há chaves disponíveis e o botão «Entregar chave» fica desativado: o Pedro espera que fique uma livre ou rejeita o pedido, com um motivo. Nos programas sem chave, como o Notepad++, o Pedro instala-o e marca-o como instalado. Quando um responsável está de férias, o Pedro também pode aprovar no lugar dele, com o filtro «Todos os pendentes».
 
-**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (cada nome abre a **ficha da pessoa**, com as chaves e os pedidos dela), o software (quantas chaves há, livres, em uso, expiradas e revogadas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, com filtros. Se a Ana já não precisar do Acrobat, a Marta revoga a chave na ficha dela, com um motivo. A chave fica «Revogada» e **nunca volta a ser entregue**.
+**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (cada nome abre a **ficha da pessoa**, com as chaves e os pedidos dela, e cada pedido abre o seu histórico), o software (quantas chaves há, livres, em uso, expiradas e revogadas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, com filtros. Se a Ana já não precisar do Acrobat, a Marta revoga a chave na ficha dela, com um motivo. A chave fica «Revogada» e **nunca volta a ser entregue**.
 
 ## As regras
 
@@ -42,7 +42,7 @@ Depois:
 - **Aprova o responsável do colaborador**, ou um técnico ou administrador como substituto. O pedido de um responsável vai para o superior dele. (RNG01, RNG02)
 - **Ninguém trata dos seus próprios pedidos**: nem aprova, nem rejeita, nem entrega. O pedido de um técnico é entregue por outro técnico. (RNG02)
 - **Quem rejeita escolhe sempre um motivo de rejeição** (sem justificação suficiente, já existe alternativa, custo elevado, risco de segurança). O pedido fica fechado. (RNG03)
-- **Só se entrega uma chave ativa, dentro da validade e livre**, e isso só se verifica na entrega, pelo técnico. Sem chaves livres, o pedido é recusado com esse motivo. Quem pede e quem aprova nunca sabem quantas chaves há. (RNG05)
+- **Só se entrega uma chave ativa, dentro da validade e livre**, e isso só se verifica na entrega, pelo técnico. Sem chaves livres, o técnico não consegue entregar: o botão fica desativado e ele rejeita o pedido ou espera. Se dois técnicos entregarem a última chave ao mesmo tempo, o segundo pedido é recusado com o motivo «Sem chaves disponíveis». Quem pede e quem aprova nunca sabem quantas chaves há. (RNG05)
 - **Cada pedido recusado fica registado com o motivo**, para o administrador ver também as tentativas que não passaram.
 
 Há ainda regras fora do pedido:
@@ -165,7 +165,7 @@ O histórico de novembro já mostra o fluxo todo: os pedidos da Ana e do Bruno f
 5. O Rui **aprova**. O pedido segue para o Suporte IT; o Rui não vê chaves.
 6. O Pedro (técnico) abre «Entregas», **assume** o pedido e **entrega a chave**. A Ana passa a ver o código.
 7. A Marta (administradora) vê a entrega nos registos, abre a **ficha da Ana** e **revoga** o Acrobat. A chave fica «Revogada».
-8. A Carla pede o SAP GUI e a Sara aprova. O Pedro vê **«Sem chaves livres»** e, ao entregar, o pedido é recusado.
+8. A Carla pede o SAP GUI e a Sara aprova. O Pedro assume o pedido e vê o aviso **«Não há chaves disponíveis»**, com «Entregar chave» desativado. Rejeita o pedido com um motivo.
 9. A Carla faz 3 pedidos e, ao pedir o quarto, é recusada: **já tem 3 pedidos em curso**.
 10. A Helena, no topo da hierarquia, pede o Power BI e o pedido **vai logo para o Suporte IT**.
 

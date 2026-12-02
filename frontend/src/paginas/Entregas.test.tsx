@@ -65,3 +65,21 @@ test('só entrega o que assumiu', async () => {
   expect((await screen.findByRole('status')).textContent).toContain('entregue')
   expect(fetchFalso).toHaveBeenCalledWith('/api/entregas/1101/entregar', expect.objectContaining({ method: 'POST' }))
 })
+
+test('em execução, diz quantas chaves livres há para entregar', async () => {
+  simularApi()
+  render(<Entregas utilizador={PEDRO} />)
+  const meu = await cartao('Bruno Lopes')
+  expect(within(meu).getByRole('note').textContent).toContain('Há 3 chaves livres do Visual Studio Professional')
+  expect((within(meu).getByRole('button', { name: 'Entregar chave' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+test('em execução e sem chaves livres, avisa e não deixa entregar', async () => {
+  const semChaves = { ...BASE, id_pedido: 1104, estado: 'Em execução', id_tecnico: 'U030', tecnico: 'Pedro Santos', colaborador: 'Carla Mendes', software: 'SAP GUI', chaves_livres: 0 }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/motivos') ? [] : [semChaves]))))
+  render(<Entregas utilizador={PEDRO} />)
+  const carla = await cartao('Carla Mendes')
+  expect(within(carla).getByRole('note').textContent).toContain('Não há chaves disponíveis do SAP GUI')
+  expect((within(carla).getByRole('button', { name: 'Entregar chave' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(within(carla).getByRole('button', { name: 'Rejeitar' })).toBeTruthy()
+})

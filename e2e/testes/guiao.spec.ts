@@ -45,12 +45,16 @@ async function aprovar(page: Page, colaborador: string, todosOsPendentes = false
   await expect(page.getByRole('status')).toContainText('aprovado')
 }
 
-/** No ecrã «Entregas», o técnico assume o pedido do colaborador e entrega (ou tenta entregar) a chave. */
-async function assumirEEntregar(page: Page, colaborador: string) {
+/** No ecrã «Entregas», o técnico assume o pedido do colaborador (fica «Em execução»). */
+async function assumir(page: Page, colaborador: string) {
   await page.getByRole('link', { name: 'Entregas' }).click()
-  const cartao = page.getByRole('listitem', { name: `Pedido de ${colaborador}` })
-  await cartao.getByRole('button', { name: 'Assumir' }).click()
+  await page.getByRole('listitem', { name: `Pedido de ${colaborador}` }).getByRole('button', { name: 'Assumir' }).click()
   await expect(page.getByRole('status')).toContainText(`Assumiu o pedido de ${colaborador}`)
+}
+
+/** O técnico assume o pedido do colaborador e entrega a chave. */
+async function assumirEEntregar(page: Page, colaborador: string) {
+  await assumir(page, colaborador)
   await page.getByRole('listitem', { name: `Pedido de ${colaborador}` }).getByRole('button', { name: 'Entregar chave' }).click()
 }
 
@@ -131,7 +135,7 @@ test('guião de demonstração', async ({ page }) => {
     await sair(page)
   })
 
-  await test.step('8. O pedido da Carla do SAP GUI é recusado na entrega: não há chaves livres', async () => {
+  await test.step('8. Na entrega do SAP GUI à Carla não há chaves livres: não se entrega e o técnico rejeita', async () => {
     await entrar(page, 'carla.mendes@empresa.pt')
     await pedirChave(page, 'SAP GUI', 'Consultar dados de clientes.')
     await expect(page.getByRole('status')).toContainText('Sara Nunes') // a Carla não sabe se há chaves
@@ -142,9 +146,15 @@ test('guião de demonstração', async ({ page }) => {
     await entrar(page, 'pedro.santos@empresa.pt')
     await page.getByRole('link', { name: 'Entregas' }).click()
     await expect(page.getByRole('listitem', { name: 'Pedido de Carla Mendes' })).toContainText('Sem chaves livres')
-    await assumirEEntregar(page, 'Carla Mendes')
-    await expect(page.getByRole('alert')).toContainText('Não há chaves livres')
+    await assumir(page, 'Carla Mendes')
+    const cartao = page.getByRole('listitem', { name: 'Pedido de Carla Mendes' })
+    await expect(cartao.getByRole('note')).toContainText('Não há chaves disponíveis do SAP GUI')
+    await expect(cartao.getByRole('button', { name: 'Entregar chave' })).toBeDisabled()
     await capturar(page, '08-pedro-sem-chaves-sap')
+    await cartao.getByRole('button', { name: 'Rejeitar' }).click()
+    await page.getByLabel('Motivo').selectOption({ label: 'Custo elevado' })
+    await page.getByRole('button', { name: 'Rejeitar o pedido de Carla Mendes' }).click()
+    await expect(page.getByRole('status')).toContainText('Pedido de Carla Mendes rejeitado')
     await sair(page)
   })
 

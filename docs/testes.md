@@ -53,8 +53,8 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
 
 | `e2e/testes/guiao.spec.ts` | O guião de demonstração inteiro no browser (os 10 passos), com uma captura de ecrã por passo em [docs/testes/](testes/) |
-| `frontend/src/paginas/Entregas.test.tsx` | A página Entregas: separa «Por assumir» de «Em execução», mostra as chaves livres, assume um pedido e só deixa entregar o que o técnico assumiu |
-| `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API |
+| `frontend/src/paginas/Entregas.test.tsx` | A página Entregas: separa «Por assumir» de «Em execução», mostra as chaves livres, assume um pedido e só deixa entregar o que o técnico assumiu; em execução, o aviso diz quantas chaves há e, sem nenhuma, «Entregar chave» fica desativado |
+| `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API; na ficha do utilizador, cada pedido abre e fecha o seu histórico |
 
 ## Rastreabilidade: cada requisito e o teste que o cobre
 
@@ -62,7 +62,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 |---|---|---|
 | RF01, UC01 | Entrar com email da empresa e palavra-passe | `test_api_auth.py` (login certo, palavra-passe errada, email desconhecido), `App.test.tsx`, E2E passo 1 |
 | RF02, UC02 | Pedir uma chave com justificação | `test_api_pedidos.py` (passos 2 e 9), `PedirChave.test.tsx`, E2E passos 2 e 9 |
-| RF03, UC03 | Ver as minhas chaves e o histórico | `test_api_pedidos.py` (as minhas chaves, pendente, revogada, histórico), E2E passos 1, 5 e 7 |
+| RF03, UC03 | Ver as minhas chaves e o histórico | `test_api_pedidos.py` (as minhas chaves, pendente, revogada, histórico), `Admin.test.tsx` (histórico na ficha do utilizador), E2E passos 1, 5 e 7 |
 | RF04, UC04 | O responsável aprova ou rejeita | `test_api_aprovacoes.py`, `Aprovacoes.test.tsx`, E2E passos 5 e 7 |
 | RF07, UC09, UC10 | O administrador consulta utilizadores (com a ficha de cada um), software e chaves | `test_api_admin.py` (utilizadores, ficha, software com totais, chaves com «em uso por»), E2E passo 6 |
 | RF08, UC08 | Registos de atividade com filtros | `test_api_admin.py` (ordem, cada filtro, paginação, data inválida), `Admin.test.tsx`, E2E passo 6 |
@@ -77,7 +77,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | RNG03 | A rejeição tem um motivo de rejeição | `test_regras.py`, `test_api_aprovacoes.py`, `Aprovacoes.test.tsx` |
 | RNG04 | Um só pedido em aberto por software | `test_regras.py`, `test_api_pedidos.py` (Power BI da Ana, dois pendentes) |
 | RF05, RF06 | O técnico assume o pedido aprovado e entrega a chave (ou instala) | `test_api_entregas.py`, `Entregas.test.tsx`, E2E passos 6 e 8 |
-| RNG05 | Só se entrega uma chave ativa, válida e livre (verifica-se na entrega) | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_bd.py` |
+| RNG05 | Só se entrega uma chave ativa, válida e livre (verifica-se na entrega) | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_api_entregas.py` (entregas em simultâneo), `Entregas.test.tsx` (sem chaves, «Entregar chave» desativado), `test_bd.py`, E2E passo 8 |
 | RNG06 | No máximo 3 pedidos em curso (à espera, aprovados ou em execução) | `test_regras.py`, `test_api_pedidos.py` (passo 9, aprovados contam, dois pedidos em simultâneo), E2E passo 9 |
 | RNG07 | Só entra o email da empresa | `test_regras.py`, `test_api_auth.py`, `App.test.tsx`, E2E passo 4 |
 | RNG08 | Revogar exige motivo de revogação; a chave fica «Revogada» e nunca volta a ser entregue | `test_regras.py`, `test_api_admin.py`, `test_bd.py`, E2E passo 7 |
@@ -89,6 +89,8 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 |---|---|---|
 | 2026-12-02 | Backend (pytest), com o fluxo do técnico | 164 de 164 a passar (os de concorrência, também 5 vezes seguidas) |
 | 2026-12-02 | Frontend (Vitest), com o fluxo do técnico | 21 de 21 a passar |
+| 2026-12-02 | Frontend (Vitest), com o aviso das chaves nas entregas e o histórico na ficha | 24 de 24 a passar |
+| 2026-12-02 | E2E (Playwright, Chromium), com o fluxo do técnico | O guião dos 10 passos a passar, com 13 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E, depois do novo design | 11 de 12 corridas a passar; uma falha no passo 2, ainda sem causa conhecida (ver os problemas) |
 

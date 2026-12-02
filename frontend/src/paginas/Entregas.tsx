@@ -27,6 +27,26 @@ function textoDasChaves(entrega: Entrega): string {
   return entrega.chaves_livres === 1 ? '1 chave livre' : `${entrega.chaves_livres} chaves livres`
 }
 
+/**
+ * Aviso de um pedido em execução: quantas chaves livres há para entregar (RNG05).
+ * Sem chaves, diz que não há nenhuma: o técnico espera que haja uma livre ou rejeita o pedido.
+ */
+function AvisoDasChaves({ entrega }: { entrega: Entrega }) {
+  if (entrega.chaves_livres === 0) {
+    return (
+      <p role="note" className="aviso aviso-sem-chaves">
+        Não há chaves disponíveis do {entrega.software}. Espere que fique uma livre, ou rejeite o pedido.
+      </p>
+    )
+  }
+  const quantas = entrega.chaves_livres === 1 ? 'Há 1 chave livre' : `Há ${entrega.chaves_livres} chaves livres`
+  return (
+    <p role="note" className="aviso aviso-chaves-livres">
+      {quantas} do {entrega.software}. Ao entregar, o sistema escolhe uma delas.
+    </p>
+  )
+}
+
 type PropsCartao = {
   entrega: Entrega
   podeEntregar: boolean
@@ -39,6 +59,8 @@ function CartaoEntrega({ entrega, podeEntregar, motivos, decidir }: PropsCartao)
   const [aRejeitar, setARejeitar] = useState(false)
   const semChaves = entrega.requer_licenca && entrega.chaves_livres === 0
   const textoEntregar = entrega.requer_licenca ? 'Entregar chave' : 'Marcar como instalado'
+  // Em execução, as chaves livres aparecem num aviso por cima dos botões (e não no canto).
+  const emExecucaoComChave = entrega.estado === 'Em execução' && entrega.requer_licenca
 
   return (
     <li className="pendente" aria-label={`Pedido de ${entrega.colaborador}`}>
@@ -46,10 +68,13 @@ function CartaoEntrega({ entrega, podeEntregar, motivos, decidir }: PropsCartao)
         <p className="pendente-titulo">
           <strong>{entrega.colaborador}</strong> pede o <strong>{entrega.software}</strong>
         </p>
-        <p className={semChaves ? 'secundario aviso-chaves' : 'secundario'}>{textoDasChaves(entrega)}</p>
+        {!emExecucaoComChave && (
+          <p className={semChaves ? 'secundario aviso-chaves' : 'secundario'}>{textoDasChaves(entrega)}</p>
+        )}
       </div>
       <blockquote className="pendente-justificacao">{entrega.justificacao}</blockquote>
       {entrega.tecnico && <p className="secundario">Assumido por {entrega.tecnico}.</p>}
+      {emExecucaoComChave && <AvisoDasChaves entrega={entrega} />}
       {aRejeitar ? (
         <FormularioMotivo
           motivos={motivos}
@@ -69,6 +94,7 @@ function CartaoEntrega({ entrega, podeEntregar, motivos, decidir }: PropsCartao)
           {entrega.estado === 'Em execução' && podeEntregar && (
             <button
               type="button"
+              disabled={semChaves}
               onClick={() => decidir(() => entregarPedido(entrega.id_pedido), `Pedido de ${entrega.colaborador} entregue.`)}
             >
               {textoEntregar}
