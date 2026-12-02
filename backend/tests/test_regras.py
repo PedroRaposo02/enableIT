@@ -21,6 +21,7 @@ from app.regras import (
     verificar_limite_pedidos_em_curso,
     verificar_motivo_de_rejeicao,
     verificar_motivo_de_revogacao,
+    verificar_nova_licenca,
     verificar_nao_e_o_proprio_pedido,
     verificar_quem_executa,
     verificar_sem_pedido_em_aberto_do_software,
@@ -230,3 +231,25 @@ def test_rng08_motivo_tem_de_ser_da_categoria_revogacao():
     for motivo in [None, {"categoria": "Sem justificação"}, {"categoria": "Regra automática"}]:
         with pytest.raises(RegraVioladaErro):
             verificar_motivo_de_revogacao(motivo)
+
+
+# --- UC10: criar uma chave (administração, para testar) ---
+
+SAP = {"nome": "SAP GUI", "requer_licenca": True}
+
+
+def test_uc10_aceita_chave_nova_de_software_com_licenca_e_validade_futura():
+    verificar_nova_licenca(SAP, date(2027, 12, 31), HOJE)
+    verificar_nova_licenca(SAP, HOJE, HOJE)  # válida até ao fim do dia de hoje
+
+
+def test_uc10_recusa_chave_de_software_que_nao_usa_chave():
+    with pytest.raises(RegraVioladaErro) as erro:
+        verificar_nova_licenca({"nome": "Notepad++", "requer_licenca": False}, date(2027, 12, 31), HOJE)
+    assert "não usa chaves" in erro.value.mensagem
+
+
+def test_uc10_recusa_chave_ja_fora_da_validade():
+    with pytest.raises(RegraVioladaErro) as erro:
+        verificar_nova_licenca(SAP, date(2026, 11, 29), HOJE)
+    assert "validade" in erro.value.mensagem

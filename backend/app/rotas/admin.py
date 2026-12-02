@@ -1,15 +1,15 @@
 """Rotas de administração (camada de lógica: HTTP), só para administradores (RNF02).
 
 Consultar utilizadores, software, chaves e registos de atividade (UC08, UC09, UC10)
-e revogar chaves (UC11). Todas usam a dependência `so_admin`: os outros perfis recebem 403.
+criar chaves novas (para testar) e revogar chaves (UC11). Todas usam a dependência `so_admin`: os outros perfis recebem 403.
 """
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 
 from app import seguranca, servicos
-from app.modelos import DadosRevogacao
+from app.modelos import DadosNovaLicenca, DadosRevogacao
 
 router = APIRouter(prefix="/api/admin", tags=["administração"])
 
@@ -50,6 +50,21 @@ def licencas(admin: dict = Depends(seguranca.so_admin)) -> list[dict]:
     return servicos.listar_licencas()
 
 
+@router.post(
+    "/licencas",
+    status_code=status.HTTP_201_CREATED,
+    summary="Criar chave",
+    description=(
+        "UC10, para testar. Recebe `{id_software, codigo, data_fim_validade}`. O id (L0100, L0101...) é gerado "
+        "pela base de dados e a chave nasce «Ativa» e livre. 409 se o software não usar chaves, se a validade "
+        "já tiver passado ou se o código já existir; 404 se o software não existir."
+    ),
+)
+def criar_licenca(dados: DadosNovaLicenca, admin: dict = Depends(seguranca.so_admin)) -> dict:
+    """Cria uma chave nova."""
+    return servicos.criar_licenca(dados.id_software, dados.codigo, dados.data_fim_validade)
+
+
 @router.get(
     "/motivos",
     summary="Motivos de uma categoria",
@@ -87,7 +102,8 @@ def registos(
     summary="Revogar chave",
     description=(
         "UC11 (RNG08). Recebe `{id_motivo_recusa, comentario?}`; o motivo tem de ser da categoria «Revogação». "
-        "Grava uma linha «Revogado» sem licença, e a chave volta a ficar livre. 409 se o pedido não tiver chave ativa."
+        "Grava uma linha «Revogado» com a licença, e a chave fica «Revogada»: nunca volta a ser entregue. "
+        "409 se o pedido não tiver chave ativa."
     ),
 )
 def revogar(id_pedido: int, dados: DadosRevogacao, admin: dict = Depends(seguranca.so_admin)) -> dict:

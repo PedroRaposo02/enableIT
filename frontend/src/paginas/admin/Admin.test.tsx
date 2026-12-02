@@ -1,10 +1,14 @@
 // Testes das páginas de administração (camada de apresentação), com a API simulada.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import Chaves from './Chaves.tsx'
 import Registos from './Registos.tsx'
 import Utilizador from './Utilizador.tsx'
+
+// O jsdom não tem o showModal nem o close do <dialog> (modal «Nova chave»): basta pôr e tirar o atributo «open».
+HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
 
 afterEach(() => {
   cleanup()
@@ -83,4 +87,46 @@ test('na ficha do utilizador, cada pedido abre o seu histórico', async () => {
   expect(fetchFalso).toHaveBeenCalledWith('/api/pedidos/1024/historico', expect.anything())
   fireEvent.click(screen.getByRole('button', { name: 'Fechar histórico' }))
   expect(screen.queryByText('«Relatórios mensais.»')).toBeNull()
+})
+
+test('os registos cabem em 5 colunas, sem perder o motivo, o comentário nem a chave', async () => {
+  const registo = {
+    timestamp: '2026-12-02T11:15:31+00:00', id_pedido: 1027, colaborador: 'Ana Silva', software: 'Adobe Acrobat Pro',
+    id_licenca: 'L0020', estado: 'Revogado', motivo: 'Já não precisa do software', comentario: 'Mudou de equipa.', autor: 'Marta Pinto',
+  }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
+    url.includes('/registos') ? { registos: [registo], total: 1, pagina: 1, por_pagina: 50 } : [],
+  ))))
+  render(<Registos />)
+  const linha = (await screen.findAllByRole('row'))[1]
+  expect(screen.getAllByRole('columnheader')).toHaveLength(5)
+  for (const texto of ['1027', 'L0020', 'Revogado', 'Já não precisa do software', '«Mudou de equipa.»', 'Marta Pinto']) {
+    expect(linha.textContent).toContain(texto)
+  }
+})
+
+test('«Nova chave» abre o modal: só o software com chave, código já gerado, e mostra o id criado', async () => {
+  const software = [
+    { id_software: 'SW001', nome: 'SAP GUI', requer_licenca: true },
+    { id_software: 'SW006', nome: 'Notepad++', requer_licenca: false },
+  ]
+  const fetchFalso = vi.fn(async (url: string, opcoes?: RequestInit) => {
+    if (opcoes?.method === 'POST') {
+      return new Response(JSON.stringify({ id_licenca: 'L0100', software: 'SAP GUI', codigo: 'X', estado: 'Ativa', data_fim_validade: '2027-12-31' }), { status: 201 })
+    }
+    if (url.includes('/admin/software')) return new Response(JSON.stringify(software))
+    if (url.includes('/licencas')) return new Response(JSON.stringify(CHAVES))
+    return new Response(JSON.stringify(MOTIVOS))
+  })
+  vi.stubGlobal('fetch', fetchFalso)
+  render(<Chaves />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Nova chave' }))
+  const dialogo = screen.getByRole('dialog', { name: 'Nova chave' })
+  expect(within(dialogo).queryByRole('option', { name: 'Notepad++' })).toBeNull()
+  fireEvent.change(await within(dialogo).findByLabelText('Software'), { target: { value: 'SW001' } })
+  expect((within(dialogo).getByLabelText('Código da chave') as HTMLInputElement).value).toMatch(/^[A-Z0-9]{5}(-[A-Z0-9]{5}){3}$/)
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Criar chave' }))
+  expect((await screen.findByRole('status')).textContent).toContain('Chave L0100 do SAP GUI criada')
+  const [, opcoes] = fetchFalso.mock.calls.find(([url, o]) => url === '/api/admin/licencas' && o?.method === 'POST')!
+  expect(JSON.parse(opcoes!.body as string)).toMatchObject({ id_software: 'SW001' })
 })

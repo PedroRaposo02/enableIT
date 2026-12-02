@@ -33,7 +33,7 @@ function Utilizador() {
     setErro('')
     try {
       await revogarChave(pedido.id_pedido, idMotivo, comentario)
-      setAviso(`Chave do ${pedido.software} revogada. Já está livre para outro pedido.`)
+      setAviso(`Chave do ${pedido.software} revogada. Fica «Revogada» e não volta a ser entregue.`)
     } catch (falha) {
       setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível revogar a chave.')
     }

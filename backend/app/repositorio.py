@@ -197,6 +197,23 @@ def inserir_decisao(ligacao, pedido: dict, dados: dict) -> None:
     )
 
 
+def inserir_licenca(ligacao, id_software: str, codigo: str, data_fim_validade) -> dict:
+    """UC10: grava uma chave nova, «Ativa». O id (ex.: L0100) vem da sequência seq_id_licenca.
+
+    Raises:
+        psycopg.errors.UniqueViolation: se já existir uma chave com este código.
+    """
+    return _uma(
+        ligacao,
+        """
+        INSERT INTO dim_licenca (id_software, codigo, estado, data_fim_validade)
+        VALUES (%s, %s, 'Ativa', %s)
+        RETURNING id_licenca, codigo, estado, data_fim_validade
+        """,
+        (id_software, codigo, data_fim_validade),
+    )
+
+
 def marcar_licenca_revogada(ligacao, id_licenca: str) -> None:
     """RNG08: uma chave revogada fica «Revogada» e nunca volta a ser entregue.
 

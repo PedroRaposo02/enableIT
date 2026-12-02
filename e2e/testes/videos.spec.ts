@@ -379,3 +379,18 @@ test('16 permissoes de cada perfil', async ({ browser, baseURL }) => {
     await legenda(page, 'E a API recusa (403) o que cada perfil não pode fazer.')
   })
 })
+
+test('17 criar uma chave para testar', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '17-criar-chave', async (page) => {
+    await entrar(page, 'marta.pinto@empresa.pt', 'O SAP GUI não tem chaves livres. A Marta cria uma para testar.')
+    await page.getByRole('link', { name: 'Chaves', exact: true }).click()
+    await page.getByRole('button', { name: 'Nova chave' }).click()
+    await legenda(page, 'O código vem gerado e a validade preenchida. O número da chave é automático.')
+    await escolherNaLista(page, 'Software', { label: 'SAP GUI' })
+    await page.getByRole('button', { name: 'Criar chave' }).click()
+    await expect(page.getByRole('status')).toContainText('criada')
+    await legenda(page, 'A chave nova (L0100) fica «Ativa» e livre para ser entregue.')
+    await page.getByRole('row', { name: /L0100/ }).scrollIntoViewIfNeeded()
+    await pausa(page, 1500)
+  })
+})

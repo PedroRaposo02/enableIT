@@ -4,6 +4,8 @@ O Pydantic valida cada pedido antes de chegar às rotas (RNF04). Se faltar um ca
 ou vier vazio, a API responde 400 e nada é gravado.
 """
 
+from datetime import date
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -48,3 +50,20 @@ class DadosRevogacao(BaseModel):
 
     id_motivo_recusa: str = Field(min_length=1, max_length=10)
     comentario: str | None = Field(default=None, max_length=500)
+
+
+class DadosNovaLicenca(BaseModel):
+    """Corpo de POST /api/admin/licencas (UC10): o software, o código da chave e a validade."""
+
+    id_software: str = Field(min_length=1, max_length=10)
+    codigo: str = Field(max_length=100)
+    data_fim_validade: date
+
+    @field_validator("codigo")
+    @classmethod
+    def codigo_nao_vazio(cls, codigo: str) -> str:
+        """Tira os espaços à volta e recusa um código vazio."""
+        codigo = codigo.strip()
+        if len(codigo) < 5:
+            raise ValueError("O código da chave tem de ter pelo menos 5 caracteres.")
+        return codigo

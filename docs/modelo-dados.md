@@ -95,6 +95,7 @@ erDiagram
 - `UNIQUE (id_pedido, timestamp)` na `fact_pedido`, como diz a PL04.
 - Índices em `(id_pedido, timestamp DESC)`, `id_colaborador` e `id_licenca`.
 - Sequência `seq_id_pedido` para os pedidos novos, a começar em 1100.
+- Sequência `seq_id_licenca` para as chaves criadas na administração: o `id_licenca` por omissão é `L` seguido do número com 4 algarismos, a começar em L0100. As chaves dos dados de teste têm o id escrito à mão.
 - `CHECK` nos valores permitidos (perfil, estado da licença, tipo, urgência, prioridade, estado do pedido) e no email em minúsculas.
 - Por omissão, `timestamp` = agora e `data` = hoje, para as duas colunas baterem sempre certo.
 - **RNF03 na própria base de dados:** o trigger `trg_fact_pedido_so_insert` dá erro em qualquer `UPDATE` ou `DELETE` na `fact_pedido`.

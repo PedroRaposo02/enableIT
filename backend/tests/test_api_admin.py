@@ -188,3 +188,41 @@ def test_chaves_trazem_o_id_de_quem_as_usa(bd_teste):
     assert por_id["L0042"]["id_utilizador"] == "U001"
     assert por_id["L0050"]["id_utilizador"] is None
 
+
+
+# --- UC10: criar uma chave nova (para testar) ---
+
+
+def criar_chave(cliente, id_software: str = "SW001", codigo: str = "TESTE-00001-AAAAA-BBBBB", validade: str = "2027-12-31"):
+    return cliente.post("/api/admin/licencas", json={"id_software": id_software, "codigo": codigo, "data_fim_validade": validade})
+
+
+def test_uc10_criar_chave_gera_o_id_e_a_chave_fica_livre(bd_teste):
+    cliente = marta()
+    primeira = criar_chave(cliente)
+    segunda = criar_chave(cliente, codigo="TESTE-00002-AAAAA-BBBBB")
+    assert primeira.status_code == 201
+    assert (primeira.json()["id_licenca"], segunda.json()["id_licenca"]) == ("L0100", "L0101")
+    assert (primeira.json()["software"], primeira.json()["estado"]) == ("SAP GUI", "Ativa")
+    sap = next(s for s in cliente.get("/api/admin/software").json() if s["id_software"] == "SW001")
+    assert (sap["total"], sap["livres"]) == (4, 2)  # o SAP GUI não tinha chaves livres
+
+
+def test_uc10_criar_chave_recusa_software_sem_chave_codigo_repetido_e_validade_passada(bd_teste):
+    cliente = marta()
+    assert criar_chave(cliente, id_software="SW006").status_code == 409  # Notepad++ não usa chaves
+    assert criar_chave(cliente, validade="2020-01-01").status_code == 409
+    repetida = criar_chave(cliente, codigo="593S4-8BQJD-G58K8-QH78S")  # o código da L0020
+    assert repetida.status_code == 409
+    assert repetida.json()["mensagem"] == "Já existe uma chave com este código."
+    assert criar_chave(cliente, id_software="SW999").status_code == 404
+
+
+def test_uc10_criar_chave_valida_os_campos(bd_teste):
+    assert criar_chave(marta(), codigo="   ").status_code == 400
+    assert criar_chave(marta(), validade="amanhã").status_code == 400
+
+
+def test_rnf02_so_o_administrador_cria_chaves(bd_teste):
+    assert criar_chave(sessao_de("pedro.santos@empresa.pt")).status_code == 403
+    assert criar_chave(sessao_de("ana.silva@empresa.pt")).status_code == 403

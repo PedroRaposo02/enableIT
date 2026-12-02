@@ -275,6 +275,20 @@ export function listarRegistos(filtros: FiltrosRegistos, pagina: number) {
   return pedido<PaginaRegistos>('/admin/registos?' + parametros.toString())
 }
 
+/** Chave acabada de criar na administração. */
+export type LicencaCriada = { id_licenca: string; software: string; codigo: string; estado: string; data_fim_validade: string }
+
+/**
+ * UC10 (para testar): cria uma chave nova; o id (ex.: L0100) é gerado pela base de dados.
+ * @throws ErroApi 409 se o software não usar chaves, a validade já tiver passado ou o código já existir.
+ */
+export function criarLicenca(idSoftware: string, codigo: string, dataFimValidade: string) {
+  return pedido<LicencaCriada>('/admin/licencas', {
+    method: 'POST',
+    body: JSON.stringify({ id_software: idSoftware, codigo: codigo.trim(), data_fim_validade: dataFimValidade }),
+  })
+}
+
 /** UC11: revoga a chave do pedido, com um motivo de revogação. */
 export function revogarChave(idPedido: number, idMotivo: string, comentario: string) {
   return pedido<{ id_pedido: number; estado: string }>(`/admin/pedidos/${idPedido}/revogar`, {

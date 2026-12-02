@@ -200,3 +200,23 @@ def verificar_motivo_de_revogacao(motivo: dict | None) -> None:
     """
     if motivo is None or motivo["categoria"] != "Revogação":
         raise RegraVioladaErro("RNG08", None, "Escolha um motivo de revogação da lista.")
+
+
+# --- Criar uma chave (UC10, administração) ---
+
+
+def verificar_nova_licenca(software: dict, data_fim_validade: date, hoje: date) -> None:
+    """UC10: só se cria uma chave para software que usa chaves, e ainda dentro da validade.
+
+    Args:
+        software: linha da dim_software (usa `nome` e `requer_licenca`).
+        data_fim_validade: até quando a chave nova é válida.
+        hoje: a data de hoje (vem de fora, para a função ser pura e fácil de testar).
+
+    Raises:
+        RegraVioladaErro: se o software não usar chaves ou a validade já tiver passado.
+    """
+    if not software["requer_licenca"]:
+        raise RegraVioladaErro("UC10", None, f"O {software['nome']} não usa chaves: instala-se sem chave.")
+    if data_fim_validade < hoje:
+        raise RegraVioladaErro("UC10", None, "A validade tem de ser hoje ou uma data futura.")

@@ -10,6 +10,7 @@ um técnico assume → o técnico entrega a chave (ou marca como instalado).
 
 from datetime import date
 
+import psycopg
 from fastapi import HTTPException
 
 from app import bd, config, regras, repositorio, seguranca
@@ -372,6 +373,32 @@ def listar_licencas() -> list[dict]:
     """UC10: todas as chaves, com «em uso por»."""
     with bd.abrir_ligacao() as ligacao:
         return repositorio.listar_licencas(ligacao)
+
+
+def criar_licenca(id_software: str, codigo: str, data_fim_validade: date) -> dict:
+    """UC10: cria uma chave nova para um software (na administração, para testar).
+
+    O id da chave é gerado pela base de dados (L0100, L0101...). A chave nasce «Ativa» e livre.
+
+    Returns:
+        {"id_licenca", "software", "codigo", "estado", "data_fim_validade"}.
+
+    Raises:
+        HTTPException 404: se o software não existir.
+        RegraVioladaErro: se o software não usar chaves, a validade já tiver passado
+            ou já existir uma chave com o mesmo código.
+    """
+    with bd.abrir_ligacao() as ligacao:
+        software = repositorio.trancar_software(ligacao, id_software)
+        if software is None:
+            raise HTTPException(status_code=404, detail="Esse software não existe.")
+        regras.verificar_nova_licenca(software, data_fim_validade, date.today())
+        try:
+            licenca = repositorio.inserir_licenca(ligacao, id_software, codigo, data_fim_validade)
+        except psycopg.errors.UniqueViolation:
+            # O código é UNIQUE na dim_licenca: a base de dados recusa e a transação é desfeita.
+            raise regras.RegraVioladaErro("UC10", None, "Já existe uma chave com este código.") from None
+    return {**licenca, "software": software["nome"]}
 
 
 def listar_motivos(categoria: str) -> list[dict]:

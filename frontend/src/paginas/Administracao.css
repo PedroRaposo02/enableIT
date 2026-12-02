@@ -73,3 +73,72 @@
   gap: var(--e4);
   margin-bottom: var(--e4);
 }
+
+/* Registos de atividade: o texto secundário de cada célula (hora, pedido, motivo, comentário)
+   vai numa linha própria, por baixo, para a tabela caber na largura da página. */
+.tabela-registos td {
+  vertical-align: top;
+}
+
+.tabela-registos .secundario {
+  display: block;
+  margin-top: 2px;
+}
+
+.registo-quando {
+  white-space: nowrap;
+}
+
+/* Página Chaves: o botão «Nova chave» à direita, por cima da tabela. */
+.barra-acoes {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--e4);
+}
+
+/* Modal «Nova chave»: o <dialog> do browser, com o fundo da página escurecido. */
+.modal {
+  width: min(440px, calc(100vw - 32px));
+  padding: var(--e6);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  color: var(--tinta);
+  background: var(--superficie);
+}
+
+.modal::backdrop {
+  background: rgb(27 42 65 / 0.45);
+}
+
+.modal h2 {
+  margin-top: 0;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+
+.modal label {
+  margin-top: var(--e2);
+}
+
+.modal-linha {
+  display: flex;
+  flex-wrap: wrap; /* no telemóvel, «Gerar outro» passa para baixo do código */
+  gap: var(--e2);
+}
+
+.modal-linha input {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e2);
+  margin-top: var(--e4);
+}

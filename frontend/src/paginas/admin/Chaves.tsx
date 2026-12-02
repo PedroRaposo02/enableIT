@@ -1,16 +1,19 @@
 // Administração · Chaves (camada de apresentação), UC10 e UC11.
 // Cada chave em uso tem o botão «Revogar», que pede o motivo e o comentário antes de confirmar.
+// «Nova chave» abre o modal para criar uma chave (para testar).
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ErroApi, listarLicencas, listarMotivosRevogacao, revogarChave, type Licenca, type Motivo } from '../../api.ts'
 import Estado from '../../componentes/Estado.tsx'
 import FormularioMotivo from '../../componentes/FormularioMotivo.tsx'
+import NovaChave from './NovaChave.tsx'
 
 /** Tabela com todas as chaves, quem as usa e o botão «Revogar». */
 function Chaves() {
   const [lista, setLista] = useState<Licenca[]>([])
   const [motivos, setMotivos] = useState<Motivo[]>([])
   const [aRevogar, setARevogar] = useState<string | null>(null) // id_licenca com o formulário aberto
+  const [aCriar, setACriar] = useState(false) // modal «Nova chave» aberto
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState('')
 
@@ -25,13 +28,13 @@ function Chaves() {
     listarMotivosRevogacao().then(setMotivos).catch(() => {})
   }, [])
 
-  /** UC11: revoga e recarrega a lista (a chave passa a aparecer como livre). */
+  /** UC11: revoga e recarrega a lista (a chave passa a «Revogada» e nunca volta a ser entregue). */
   async function revogar(chave: Licenca, idMotivo: string, comentario: string) {
     setAviso('')
     setErro('')
     try {
       await revogarChave(chave.id_pedido!, idMotivo, comentario)
-      setAviso(`Chave ${chave.id_licenca} revogada. Já está livre para outro pedido.`)
+      setAviso(`Chave ${chave.id_licenca} revogada. Fica «Revogada» e não volta a ser entregue.`)
     } catch (falha) {
       setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível revogar a chave.')
     }
@@ -39,8 +42,22 @@ function Chaves() {
     carregar()
   }
 
+  /** Fecha o modal, mostra o id da chave criada e recarrega a lista. */
+  function aoCriar(licenca: { id_licenca: string; software: string }) {
+    setACriar(false)
+    setErro('')
+    setAviso(`Chave ${licenca.id_licenca} do ${licenca.software} criada. Já está livre para ser entregue.`)
+    carregar()
+  }
+
   return (
     <>
+      <div className="barra-acoes">
+        <button type="button" onClick={() => { setAviso(''); setACriar(true) }}>
+          Nova chave
+        </button>
+      </div>
+      <NovaChave aberto={aCriar} aoFechar={() => setACriar(false)} aoCriar={aoCriar} />
       {aviso && <p className="aviso aviso-sucesso" role="status">{aviso}</p>}
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
       <div className="tabela">

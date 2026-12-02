@@ -84,37 +84,44 @@ function Registos() {
       {resultado && resultado.total === 0 && <p className="vazio">Não há registos com estes filtros.</p>}
       {resultado && resultado.total > 0 && (
         <>
+          {/* 5 colunas, para caber na página sem barra de scroll horizontal: o que é do mesmo
+              assunto fica na mesma célula (o software com o pedido e a chave; o estado com o motivo e o comentário). */}
           <div className="tabela">
-          <table>
-            <thead>
-              <tr>
-                <th>Data e hora</th>
-                <th>Pedido</th>
-                <th>Colaborador</th>
-                <th>Software</th>
-                <th>Chave</th>
-                <th>Estado</th>
-                <th>Motivo</th>
-                <th>Comentário</th>
-                <th>Autor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultado.registos.map((r) => (
-                <tr key={`${r.id_pedido}-${r.timestamp}`}>
-                  <td>{new Date(r.timestamp).toLocaleString('pt-PT')}</td>
-                  <td>{r.id_pedido}</td>
-                  <td>{r.colaborador}</td>
-                  <td>{r.software}</td>
-                  <td>{r.id_licenca ?? '—'}</td>
-                  <td><Estado texto={r.estado} /></td>
-                  <td>{r.motivo ?? '—'}</td>
-                  <td>{r.comentario ?? '—'}</td>
-                  <td>{r.autor}</td>
+            <table className="tabela-registos">
+              <thead>
+                <tr>
+                  <th>Quando</th>
+                  <th>Pedido</th>
+                  <th>Colaborador</th>
+                  <th>Estado e motivo</th>
+                  <th>Feito por</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {resultado.registos.map((r) => (
+                  <tr key={`${r.id_pedido}-${r.timestamp}`}>
+                    <td className="registo-quando">
+                      {new Date(r.timestamp).toLocaleDateString('pt-PT')}
+                      <span className="secundario">{new Date(r.timestamp).toLocaleTimeString('pt-PT')}</span>
+                    </td>
+                    <td>
+                      {r.software}
+                      <span className="secundario">
+                        Pedido {r.id_pedido}
+                        {r.id_licenca && ` · chave ${r.id_licenca}`}
+                      </span>
+                    </td>
+                    <td>{r.colaborador}</td>
+                    <td>
+                      <Estado texto={r.estado} />
+                      {r.motivo && <span className="secundario">{r.motivo}</span>}
+                      {r.comentario && <span className="secundario">«{r.comentario}»</span>}
+                    </td>
+                    <td>{r.autor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
           <div className="paginacao">
             <button type="button" className="botao-secundario" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>

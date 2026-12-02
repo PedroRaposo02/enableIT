@@ -54,8 +54,14 @@ COMMENT ON COLUMN dim_software.requer_aprovacao IS '★ Se sim, o pedido precisa
 -- ============================================================
 -- dim_licenca: uma linha por chave
 -- ============================================================
+-- As chaves criadas na administração tiram o número desta sequência (L0100, L0101...).
+-- As dos dados de teste (L0010 a L0051) têm o id escrito à mão.
+CREATE SEQUENCE seq_id_licenca START WITH 100;
+
+COMMENT ON SEQUENCE seq_id_licenca IS 'Número das chaves novas (começa em 100: L0100).';
+
 CREATE TABLE dim_licenca (
-    id_licenca         VARCHAR(10)  PRIMARY KEY,
+    id_licenca         VARCHAR(10)  PRIMARY KEY DEFAULT ('L' || lpad(nextval('seq_id_licenca')::text, 4, '0')),
     id_software        VARCHAR(10)  NOT NULL REFERENCES dim_software (id_software),
     codigo             VARCHAR(100) NOT NULL UNIQUE,
     -- Ativa, Expirada, ou Revogada (RNG08: nunca volta a ser entregue).
@@ -65,7 +71,7 @@ CREATE TABLE dim_licenca (
 );
 
 COMMENT ON TABLE dim_licenca IS 'Licenças de software: uma linha por chave.';
-COMMENT ON COLUMN dim_licenca.id_licenca IS 'Código da licença (ex.: L0042).';
+COMMENT ON COLUMN dim_licenca.id_licenca IS 'Código da licença (ex.: L0042). As chaves novas recebem-no da seq_id_licenca.';
 COMMENT ON COLUMN dim_licenca.id_software IS 'Programa da licença.';
 COMMENT ON COLUMN dim_licenca.codigo IS 'A chave dada pelo fabricante (fictícia nos dados de teste).';
 COMMENT ON COLUMN dim_licenca.estado IS 'Ativa, Expirada ou Revogada (uma chave revogada nunca volta a ser entregue). Se está ocupada vê-se nos pedidos.';
