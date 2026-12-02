@@ -146,6 +146,23 @@ button:hover {
   background: #2a3d5a;
 }
 
+/* Uma ligação com o aspeto do botão principal (ex.: «Ir para a página inicial»). */
+.botao-ligacao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--e2) var(--e4);
+  border-radius: var(--raio);
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.botao-ligacao:hover {
+  background: #2a3d5a;
+}
+
 .botao-secundario {
   background: var(--superficie);
   color: var(--tinta);

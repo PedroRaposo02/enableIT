@@ -4,24 +4,26 @@ Um vídeo curto para cada funcionalidade do enableIT, gravado num browser a sér
 
 Os vídeos estão em MP4 (H.264): abrem em qualquer computador, no GitHub e no PowerPoint, para a apresentação.
 
-Os vídeos seguem a ordem do guião de demonstração, porque cada um parte do que o anterior deixou feito. Por exemplo, o pedido que o Rui aprova no vídeo 4 é o que a Ana fez no vídeo 2.
+Os vídeos seguem a ordem do guião de demonstração, porque cada um parte do que o anterior deixou feito. Por exemplo, o pedido que o Rui aprova no vídeo 4 é o que a Ana fez no vídeo 2, e é esse que o técnico entrega no vídeo 5.
 
 | Vídeo | O que mostra | Requisitos |
 |---|---|---|
-| [01-entrar.mp4](01-entrar.mp4) | Um email de fora da empresa é recusado; a palavra-passe errada dá uma mensagem que não diz qual dos dois falhou; com os dados certos, a Ana entra | UC01, RF01, RNG07 |
-| [02-pedir-chave.mp4](02-pedir-chave.mp4) | A Ana pede o Visual Studio em dois passos e o pedido fica à espera do Rui | UC02, RF02, RNG01, RNF05 |
-| [03-o-que-ja-tem.mp4](03-o-que-ja-tem.mp4) | Em «Pedir chave», o que a Ana já pediu (Visual Studio) ou já tem (Power BI, Acrobat) aparece bloqueado, com a razão | RNG04 |
-| [04-aprovar.mp4](04-aprovar.mp4) | O Rui aprova o pedido da Ana; a Ana vê a etiqueta nova, mostra o código e copia-o | UC04, RF04, UC03 |
-| [05-rejeitar.mp4](05-rejeitar.mp4) | O Rui rejeita o pedido do Bruno com um motivo e um comentário; o Bruno vê-o no histórico | UC04, RNG03 |
-| [06-historico.mp4](06-historico.mp4) | O histórico de cada pedido, com quem fez cada alteração e quando | UC03, RF03, RNF03 |
-| [07-administracao.mp4](07-administracao.mp4) | A administradora consulta os utilizadores, o software com os totais e as chaves com quem as usa | UC09, UC10, RF07 |
-| [08-registos.mp4](08-registos.mp4) | Os registos de atividade, com os filtros por estado e por colaborador (as listas aparecem abertas) | UC08, RF08 |
-| [09-revogar.mp4](09-revogar.mp4) | A Marta abre a ficha da Ana, vê as chaves dela e revoga o Acrobat; a Ana vê a chave como «Revogada» | UC11, RNG08 |
-| [10-substituto.mp4](10-substituto.mp4) | Com o Rui ausente, o técnico liga «Todos os pendentes» e aprova o pedido da Ana | UC04, RNG01 |
-| [11-sem-chaves.mp4](11-sem-chaves.mp4) | A Carla pede o SAP GUI e é recusada porque não há chaves livres; o Notepad++ nem se pode pedir | RNG05, RNG09 |
-| [12-limite-de-pedidos.mp4](12-limite-de-pedidos.mp4) | A Carla faz 3 pedidos, que ficam à espera da Sara; o quarto é recusado até algum ser decidido | RNG06 |
-| [13-hierarquia.mp4](13-hierarquia.mp4) | O pedido do Rui vai para a Helena, a superior dele; a Helena, no topo, recebe a chave logo | RNG01, RNG02 |
-| [14-permissoes.mp4](14-permissoes.mp4) | Uma colaboradora não vê os menus de aprovação e de administração, nem lá chega pelo endereço | RNF02 |
+| [01-entrar.mp4](01-entrar.mp4) | Um email de fora é recusado; a palavra-passe errada dá uma mensagem que não diz qual dos dois falhou; com os dados certos, a Ana entra | UC01, RNG07 |
+| [02-pedir-chave.mp4](02-pedir-chave.mp4) | A Ana pede o Visual Studio em dois passos; fica à espera do Rui, sem nada sobre chaves livres | UC02, RNG01 |
+| [03-o-que-ja-tem.mp4](03-o-que-ja-tem.mp4) | O que a Ana já pediu ou já tem aparece bloqueado, com a razão | RNG04 |
+| [04-aprovar.mp4](04-aprovar.mp4) | O Rui aprova; o pedido segue para o Suporte IT (o Rui não vê chaves) | UC04, RF04 |
+| [05-entregar.mp4](05-entregar.mp4) | O Pedro (técnico) vê as chaves livres, assume o pedido e entrega a chave; a Ana vê o código e copia-o | RNG05, UC03 |
+| [06-rejeitar.mp4](06-rejeitar.mp4) | O Rui rejeita o pedido do Bruno com motivo e comentário; o Bruno vê-o no histórico | UC04, RNG03 |
+| [07-historico.mp4](07-historico.mp4) | O histórico de um pedido: pedido, aprovado, em execução e concluído, com quem fez cada passo | UC03, RNF03 |
+| [08-administracao.mp4](08-administracao.mp4) | A administradora consulta os utilizadores, o software com os totais e as chaves com quem as usa | UC09, UC10 |
+| [09-registos.mp4](09-registos.mp4) | Os registos de atividade, com os filtros por estado e por colaborador (as listas aparecem abertas) | UC08 |
+| [10-revogar.mp4](10-revogar.mp4) | A Marta revoga o Acrobat na ficha da Ana e abre o histórico desse pedido; a chave fica «Revogada» e não volta a ser entregue | UC11, RNG08, UC03 |
+| [11-substituto.mp4](11-substituto.mp4) | Com o Rui ausente, o técnico liga «Todos os pendentes» e aprova o pedido da Ana | UC04, RNG01 |
+| [12-sem-chaves.mp4](12-sem-chaves.mp4) | A Carla pede o SAP GUI e a Sara aprova; na entrega, o aviso diz que não há chaves, «Entregar chave» fica desativado e o técnico rejeita o pedido | RNG05 |
+| [13-limite-de-pedidos.mp4](13-limite-de-pedidos.mp4) | A Carla faz 3 pedidos; o quarto é recusado até algum terminar | RNG06 |
+| [14-instalacao.mp4](14-instalacao.mp4) | O Bruno pede o Notepad++ (sem chave); o Rui aprova e o técnico marca-o como instalado | RNG09 |
+| [15-hierarquia.mp4](15-hierarquia.mp4) | O pedido do Rui vai para a Helena; o pedido da Helena, no topo, vai logo para o Suporte IT | RNG01, RNG02 |
+| [16-permissoes.mp4](16-permissoes.mp4) | A Marta sai das «Entregas» e a Ana, ao entrar, vai para «As minhas chaves»; pelo endereço da administração vê «Sem permissão» | UC01, RNF02 |
 
 ## Gravar outra vez
 

@@ -109,10 +109,15 @@ test('guião de demonstração', async ({ page }) => {
     await expect(page.getByRole('status')).toContainText('entregue')
     await sair(page)
     await entrar(page, 'ana.silva@empresa.pt')
+    // O Pedro saiu das «Entregas», mas a Ana entra na página inicial dela.
+    await expect(page).toHaveURL(/\/chaves$/)
     const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
     await etiqueta.getByRole('button', { name: 'Mostrar' }).click()
     await expect(etiqueta).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
     await capturar(page, '06b-ana-recebe-o-codigo')
+    // RNF02: a página das entregas não é para colaboradores.
+    await page.goto('/entregas')
+    await expect(page.getByRole('heading', { name: 'Sem permissão' })).toBeVisible()
     await sair(page)
   })
 

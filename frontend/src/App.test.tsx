@@ -48,3 +48,33 @@ test('rótulos dos estados nos ecrãs', () => {
   expect(rotuloEstado('Revogado', false)).toBe('Revogada')
   expect(rotuloEstado('Rejeitado', false)).toBe('Recusado')
 })
+
+const ANA = { id_utilizador: 'U001', nome: 'Ana Silva', email: 'ana.silva@empresa.pt', perfil: 'Colaborador', e_responsavel: false }
+
+/** Simula a API com uma sessão aberta da Ana (colaboradora); o resto responde com listas vazias. */
+function simularSessaoDaAna() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/auth/eu') ? ANA : []))))
+}
+
+test('depois de entrar, vai sempre para a página inicial do perfil (e não para a página de quem saiu)', async () => {
+  window.history.pushState(null, '', '/entregas') // a página onde estava o admin que saiu
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/auth/eu')) return new Response(JSON.stringify({ mensagem: 'Tem de entrar.' }), { status: 401 })
+    if (url.endsWith('/auth/login')) return new Response(JSON.stringify(ANA))
+    return new Response(JSON.stringify([]))
+  }))
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'ana.silva@empresa.pt' } })
+  fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'Demo1234!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  expect(await screen.findByRole('heading', { name: 'As minhas chaves' })).toBeTruthy()
+  expect(window.location.pathname).toBe('/chaves')
+})
+
+test.each(['/entregas', '/aprovacoes', '/admin/utilizadores'])('um colaborador que abre %s vê «Sem permissão»', async (caminho) => {
+  window.history.pushState(null, '', caminho)
+  simularSessaoDaAna()
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Ir para a página inicial' }).getAttribute('href')).toBe('/chaves')
+})

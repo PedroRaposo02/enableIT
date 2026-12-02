@@ -73,7 +73,8 @@ async function sair(page: Page) {
 async function pedirChave(page: Page, software: string, justificacao: string) {
   await page.getByRole('link', { name: 'Pedir chave' }).click()
   await pausa(page, 700)
-  await page.getByRole('radio', { name: new RegExp(software) }).check()
+  // O nome pode ter caracteres especiais de expressões regulares (Notepad++): escapam-se.
+  await page.getByRole('radio', { name: new RegExp(software.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).check()
   await pausa(page, 500)
   await escrever(page, 'Justificação', justificacao)
   await page.getByRole('button', { name: `Pedir ${software}` }).click()
@@ -358,10 +359,21 @@ test('15 hierarquia: o topo e o pedido de um responsavel', async ({ browser, bas
 
 test('16 permissoes de cada perfil', async ({ browser, baseURL }) => {
   await gravar(browser, baseURL, '16-permissoes', async (page) => {
-    await entrar(page, 'ana.silva@empresa.pt', 'A Ana é colaboradora: só pede e vê as suas chaves.')
-    await page.goto('/admin/chaves')
+    await entrar(page, 'marta.pinto@empresa.pt', 'A Marta (administradora) está nas «Entregas» e sai.')
+    await page.getByRole('link', { name: 'Entregas' }).click()
+    await pausa(page, 1000)
+    await sair(page)
+    await legenda(page, 'Quem entra a seguir vai para a sua página inicial, e não para a de quem saiu.')
+    await escrever(page, 'Email', 'ana.silva@empresa.pt')
+    await escrever(page, 'Palavra-passe', 'Demo1234!')
+    await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'As minhas chaves' })).toBeVisible()
-    await legenda(page, 'Mesmo escrevendo o endereço da administração, volta às suas chaves (RNF02).')
+    await legenda(page, 'A Ana é colaboradora: entra em «As minhas chaves».')
+    await page.goto('/admin/chaves')
+    await expect(page.getByRole('heading', { name: 'Sem permissão' })).toBeVisible()
+    await legenda(page, 'Se abrir o endereço da administração, vê «Sem permissão» (RNF02).')
+    await page.getByRole('link', { name: 'Ir para a página inicial' }).click()
+    await expect(page.getByRole('heading', { name: 'As minhas chaves' })).toBeVisible()
     await sair(page)
     await entrar(page, 'rui.costa@empresa.pt', 'O Rui é responsável: aprova, mas não vê «Entregas» nem as chaves.')
     await legenda(page, 'E a API recusa (403) o que cada perfil não pode fazer.')

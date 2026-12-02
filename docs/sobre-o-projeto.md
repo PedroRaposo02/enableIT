@@ -61,7 +61,7 @@ A aplicação tem três partes, cada uma no seu contentor Docker, tal como na ar
 - **backend**: a API, em Python com FastAPI. É aqui que vivem as regras.
 - **db**: a base de dados, em PostgreSQL.
 
-O frontend nunca fala diretamente com a base de dados. As permissões (quem pode ver o quê) também são verificadas no backend: o frontend esconde os menus que não interessam, mas quem decide é sempre o backend.
+O frontend nunca fala diretamente com a base de dados. As permissões (quem pode ver o quê) também são verificadas no backend: o frontend esconde os menus que não interessam e, se alguém escrever o endereço de uma página que não é para o seu perfil, mostra «Sem permissão». Mas quem decide é sempre o backend, que recusa os dados (403). Depois de entrar, cada pessoa vai sempre para a página inicial do seu perfil, e não para a página onde estava quem saiu antes.
 
 Dentro do backend, cada ficheiro tem uma só função. As **rotas** recebem os pedidos HTTP. Os **serviços** juntam os passos de cada caso de uso. As **regras** decidem, sem tocar na base de dados, o que as torna muito fáceis de testar. O **repositório** é o único ficheiro com SQL.
 

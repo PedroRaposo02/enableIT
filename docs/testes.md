@@ -47,7 +47,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | `backend/tests/test_guiao.py` | O guião de demonstração completo, os 10 passos seguidos, via API |
 | `backend/tests/test_bd.py` | A base de dados: contagens dos dados de teste, calendário em português, palavras-passe em hash, a vista do estado atual, chaves livres, chaves estrangeiras, valores permitidos, e que a base recusa alterar ou apagar o histórico (RNF03) |
 | `backend/tests/test_api_saude.py` | A rota de saúde responde «ok», ou 503 quando a base de dados não responde |
-| `frontend/src/App.test.tsx` | O ecrã Entrar: aparece sem sessão, recusa um email sem `@` sem chamar a API e mostra a mensagem do RNG07. E os rótulos dos estados («Ativa», «Revogada», «Recusado») |
+| `frontend/src/App.test.tsx` | O ecrã Entrar: aparece sem sessão, recusa um email sem `@` sem chamar a API e mostra a mensagem do RNG07. Depois de entrar vai para a página inicial do perfil, e um colaborador que abre as Entregas, as Aprovações ou a Administração vê «Sem permissão». E os rótulos dos estados («Ativa», «Revogada», «Recusado») |
 | `frontend/src/paginas/PedirChave.test.tsx` | A página Pedir chave: diz que o pedido fica à espera do responsável, mostra o código com o botão Copiar (no topo da hierarquia), mostra a mensagem quando o pedido é recusado, não pede sem justificação, não mostra as chaves livres e não tem botão para o software que não precisa de chave |
 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
@@ -68,7 +68,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | RF08, UC08 | Registos de atividade com filtros | `test_api_admin.py` (ordem, cada filtro, paginação, data inválida), `Admin.test.tsx`, E2E passo 6 |
 | UC11 | Revogar uma chave | `test_api_admin.py` (passo 6, liberta a chave, não revoga duas vezes), `Admin.test.tsx`, E2E passo 6 |
 | RNF01 | Tudo exige sessão | `test_api_auth.py` (sem sessão 401, cookie falsificado 401), `test_api_pedidos.py` (pedir sem sessão) |
-| RNF02 | Cada perfil só faz o que pode | `test_api_auth.py` (`so_admin`), `test_api_admin.py` (403 em todas as rotas de admin), `test_api_aprovacoes.py` (403 a quem não é aprovador) |
+| RNF02 | Cada perfil só faz o que pode | `test_api_auth.py` (`so_admin`), `test_api_admin.py` (403 em todas as rotas de admin), `test_api_aprovacoes.py` (403 a quem não é aprovador), `test_api_entregas.py` (403 a quem não é técnico), `App.test.tsx` («Sem permissão»), E2E passo 6 |
 | RNF03 | O histórico nunca se altera | `test_bd.py` (`UPDATE` e `DELETE` recusados pela base de dados), `test_api_pedidos.py` (histórico com todas as linhas) |
 | RNF04 | Campos obrigatórios validados | `test_api_pedidos.py` (justificação vazia), `test_api_auth.py` (campos em falta), `PedirChave.test.tsx` |
 | RNF05 | Pedir em poucos passos | E2E passo 2 (escrever a justificação e carregar no botão) |
@@ -90,6 +90,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | 2026-12-02 | Backend (pytest), com o fluxo do técnico | 164 de 164 a passar (os de concorrência, também 5 vezes seguidas) |
 | 2026-12-02 | Frontend (Vitest), com o fluxo do técnico | 21 de 21 a passar |
 | 2026-12-02 | Frontend (Vitest), com o aviso das chaves nas entregas e o histórico na ficha | 24 de 24 a passar |
+| 2026-12-02 | Frontend (Vitest), com a página «Sem permissão» e a entrada na página inicial | 28 de 28 a passar |
 | 2026-12-02 | E2E (Playwright, Chromium), com o fluxo do técnico | O guião dos 10 passos a passar, com 13 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E, depois do novo design | 11 de 12 corridas a passar; uma falha no passo 2, ainda sem causa conhecida (ver os problemas) |
@@ -119,3 +120,4 @@ Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com 
 | O botão «Copiar» não fazia nada na instância de teste do laboratório | O browser só deixa usar a área de transferência (`navigator.clipboard`) em HTTPS ou em `localhost`, e o laboratório usa HTTP. No servidor, com HTTPS, funcionaria | Em HTTP, o botão usa o método antigo (uma caixa de texto escondida e «copiar»). Testado nos dois casos em `BotaoCopiar.test.tsx` |
 | Ao rever os vídeos: em «Pedir chave», a Ana podia escolher outra vez o que já tinha pedido ou já tinha, e só depois de carregar no botão é que era recusada; as recusas inúteis enchiam «Os meus pedidos» | O ecrã não sabia o que a pessoa já tinha ou já pedira | A lista de software diz agora, para cada programa, se a pessoa já o tem ou já o pediu, e o ecrã mostra-o bloqueado com a razão. A API continua a recusar (RNG04) se alguém tentar na mesma |
 | Com o perfil «Responsável», os responsáveis passaram a ver o filtro «Todos os pendentes», que é só para técnicos e administradores | O ecrã mostrava o filtro a quem «não fosse colaborador», o que estava certo antes de haver o perfil «Responsável» | O ecrã passou a mostrá-lo só a técnicos e administradores. O teste de `Aprovacoes.test.tsx` apanhou o erro (o backend já recusava com 403) |
+| Na sessão de testes do Pedro: o administrador saiu da página «Entregas», uma colaboradora entrou e ficou nessa página, que não é para ela | O ecrã Entrar não muda o endereço, por isso quem entrava ficava no endereço de quem saiu; e as rotas `/entregas` e `/aprovacoes` existiam para todos os perfis (o backend recusava os dados com 403, mas a página abria vazia) | Depois de entrar, a aplicação vai sempre para a página inicial do perfil; as páginas que o perfil não pode usar mostram «Sem permissão», com uma ligação para a página inicial. Testes em `App.test.tsx` e no passo 6 do E2E |
