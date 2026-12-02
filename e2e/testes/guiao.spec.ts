@@ -34,12 +34,7 @@ async function pedirChave(page: Page, software: string, justificacao: string) {
   await page.getByRole('link', { name: 'Pedir chave' }).click()
   await page.getByRole('radio', { name: new RegExp(software) }).check()
   await page.getByLabel('Justificação').fill(justificacao)
-  await page.getByRole('button', { name: `Pedir chave do ${software}` }).click()
-}
-
-/** Linha de um software na tabela «Os meus pedidos» (em «As minhas chaves»). */
-function linhaDaChave(page: Page, software: string) {
-  return page.getByRole('row', { name: new RegExp(software) })
+  await page.getByRole('button', { name: `Pedir ${software}` }).click()
 }
 
 /** Na página «Aprovações», aprova o pedido do colaborador. */
@@ -50,11 +45,20 @@ async function aprovar(page: Page, colaborador: string, todosOsPendentes = false
   await expect(page.getByRole('status')).toContainText('aprovado')
 }
 
+/** No ecrã «Entregas», o técnico assume o pedido do colaborador e entrega (ou tenta entregar) a chave. */
+async function assumirEEntregar(page: Page, colaborador: string) {
+  await page.getByRole('link', { name: 'Entregas' }).click()
+  const cartao = page.getByRole('listitem', { name: `Pedido de ${colaborador}` })
+  await cartao.getByRole('button', { name: 'Assumir' }).click()
+  await expect(page.getByRole('status')).toContainText(`Assumiu o pedido de ${colaborador}`)
+  await page.getByRole('listitem', { name: `Pedido de ${colaborador}` }).getByRole('button', { name: 'Entregar chave' }).click()
+}
+
 test('guião de demonstração', async ({ page }) => {
   await test.step('1. A Ana entra e tem 2 chaves ativas', async () => {
     await entrar(page, 'ana.silva@empresa.pt')
-    await expect(linhaDaChave(page, 'Power BI Pro')).toContainText('Ativa')
-    await expect(linhaDaChave(page, 'Adobe Acrobat Pro')).toContainText('Ativa')
+    await expect(page.getByRole('article', { name: 'Power BI Pro' })).toBeVisible()
+    await expect(page.getByRole('article', { name: 'Adobe Acrobat Pro' })).toBeVisible()
     await capturar(page, '01-ana-as-minhas-chaves')
   })
 
@@ -65,9 +69,8 @@ test('guião de demonstração', async ({ page }) => {
   })
 
   await test.step('3. O ecrã não a deixa pedir outra vez o que já pediu ou já tem', async () => {
-    await page.getByRole('link', { name: 'Pedir chave' }).click()
     await expect(page.getByRole('radio', { name: /Visual Studio Professional/ })).toBeDisabled()
-    await expect(page.getByText('Já pediu: à espera de aprovação')).toBeVisible()
+    await expect(page.getByText('Já pediu: o pedido está em curso')).toBeVisible()
     await expect(page.getByRole('radio', { name: /Power BI Pro/ })).toBeDisabled()
     await capturar(page, '03-ana-ve-o-que-ja-pediu')
     await sair(page)
@@ -81,82 +84,86 @@ test('guião de demonstração', async ({ page }) => {
     await capturar(page, '04-email-de-fora-recusado')
   })
 
-  await test.step('5. O Rui aprova e a Ana recebe o código', async () => {
+  await test.step('5. O Rui aprova; o pedido segue para o Suporte IT', async () => {
     await entrar(page, 'rui.costa@empresa.pt')
+    await expect(page.getByRole('link', { name: 'Entregas' })).toHaveCount(0) // o responsável não vê chaves
     await page.getByRole('link', { name: 'Aprovações' }).click()
     await expect(page.getByRole('listitem', { name: /Ana Silva/ })).toContainText('Desenvolver macros')
     await capturar(page, '05a-rui-aprovacoes')
     await aprovar(page, 'Ana Silva')
-    await sair(page)
-    await entrar(page, 'ana.silva@empresa.pt')
-    // Há duas linhas do Visual Studio: o pedido aprovado e a repetição recusada no passo 3.
-    await expect(linhaDaChave(page, 'Visual Studio Professional').filter({ hasText: 'Ativa' })).toBeVisible()
-    const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
-    await etiqueta.getByRole('button', { name: 'Mostrar' }).click()
-    await expect(etiqueta).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
-    await capturar(page, '05b-ana-recebe-o-codigo')
+    await expect(page.getByRole('status')).toContainText('Segue para o Suporte IT')
+    await capturar(page, '05b-rui-aprovou')
     await sair(page)
   })
 
-  await test.step('6. A Marta vê a aprovação nos registos e revoga o Acrobat na ficha da Ana', async () => {
+  await test.step('6. O Pedro (técnico) assume e entrega a chave; a Ana recebe o código', async () => {
+    await entrar(page, 'pedro.santos@empresa.pt')
+    await page.getByRole('link', { name: 'Entregas' }).click()
+    await expect(page.getByRole('listitem', { name: 'Pedido de Ana Silva' })).toContainText('3 chaves livres')
+    await capturar(page, '06a-pedro-entregas')
+    await assumirEEntregar(page, 'Ana Silva')
+    await expect(page.getByRole('status')).toContainText('entregue')
+    await sair(page)
+    await entrar(page, 'ana.silva@empresa.pt')
+    const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
+    await etiqueta.getByRole('button', { name: 'Mostrar' }).click()
+    await expect(etiqueta).toContainText('F4LJV-42KN2-AG2ED-YYBB8')
+    await capturar(page, '06b-ana-recebe-o-codigo')
+    await sair(page)
+  })
+
+  await test.step('7. A Marta vê a entrega nos registos e revoga o Acrobat da Ana', async () => {
     await entrar(page, 'marta.pinto@empresa.pt')
-    await expect(page.getByRole('heading', { name: 'Administração' })).toBeVisible()
     await page.getByRole('link', { name: 'Registos de atividade' }).click()
     await page.getByLabel('Colaborador').selectOption({ label: 'Ana Silva' })
     await page.getByLabel('Estado').selectOption('Concluído')
-    await expect(page.getByRole('row', { name: /Visual Studio Professional/ })).toContainText('Rui Costa')
-    await capturar(page, '06a-marta-registos-da-ana')
+    await expect(page.getByRole('row', { name: /Visual Studio Professional/ })).toContainText('Pedro Santos')
+    await capturar(page, '07a-marta-registos-da-ana')
     await page.getByRole('link', { name: 'Utilizadores' }).click()
     await page.getByRole('link', { name: 'Ana Silva' }).click()
     await page.getByRole('article', { name: 'Adobe Acrobat Pro' }).getByRole('button', { name: 'Revogar' }).click()
     await page.getByLabel('Motivo').selectOption({ label: 'Já não precisa do software' })
     await page.getByRole('button', { name: 'Revogar a chave do Adobe Acrobat Pro' }).click()
     await expect(page.getByRole('status')).toContainText('revogada')
-    await capturar(page, '06b-marta-revoga-na-ficha-da-ana')
+    await page.getByRole('link', { name: 'Chaves', exact: true }).click()
+    await expect(page.getByRole('row', { name: /L0020/ })).toContainText('Revogada')
+    await capturar(page, '07b-marta-chave-revogada')
     await sair(page)
   })
 
-  await test.step('7. A Ana pede o PyCharm e o técnico aprova em substituição', async () => {
-    await entrar(page, 'ana.silva@empresa.pt')
-    await expect(linhaDaChave(page, 'Adobe Acrobat Pro')).toContainText('Revogada')
-    await pedirChave(page, 'PyCharm Professional', 'Scripts de automação.')
-    await expect(page.getByRole('status')).toContainText('à espera da aprovação')
-    await sair(page)
-    await entrar(page, 'pedro.santos@empresa.pt')
-    await aprovar(page, 'Ana Silva', true)
-    await capturar(page, '07a-tecnico-aprova-em-substituicao')
-    await sair(page)
-    await entrar(page, 'ana.silva@empresa.pt')
-    // Há duas linhas do PyCharm: a recusa do passo 3 e o pedido agora aprovado.
-    await expect(linhaDaChave(page, 'PyCharm Professional').filter({ hasText: 'Ativa' })).toBeVisible()
-    await capturar(page, '07b-ana-com-o-pycharm')
-    await sair(page)
-  })
-
-  await test.step('8. A Carla pede o SAP GUI e é recusada: não há chaves livres', async () => {
+  await test.step('8. O pedido da Carla do SAP GUI é recusado na entrega: não há chaves livres', async () => {
     await entrar(page, 'carla.mendes@empresa.pt')
     await pedirChave(page, 'SAP GUI', 'Consultar dados de clientes.')
-    await expect(page.getByRole('alert')).toHaveText('Não há chaves disponíveis para este software.')
-    await capturar(page, '08-carla-sem-chaves-sap')
+    await expect(page.getByRole('status')).toContainText('Sara Nunes') // a Carla não sabe se há chaves
+    await sair(page)
+    await entrar(page, 'sara.nunes@empresa.pt')
+    await aprovar(page, 'Carla Mendes')
+    await sair(page)
+    await entrar(page, 'pedro.santos@empresa.pt')
+    await page.getByRole('link', { name: 'Entregas' }).click()
+    await expect(page.getByRole('listitem', { name: 'Pedido de Carla Mendes' })).toContainText('Sem chaves livres')
+    await assumirEEntregar(page, 'Carla Mendes')
+    await expect(page.getByRole('alert')).toContainText('Não há chaves livres')
+    await capturar(page, '08-pedro-sem-chaves-sap')
     await sair(page)
   })
 
-  await test.step('9. A Carla faz 3 pedidos e o 4.º é recusado pelo limite de pedidos à espera', async () => {
+  await test.step('9. A Carla faz 3 pedidos e o 4.º é recusado pelo limite de pedidos em curso', async () => {
     await entrar(page, 'carla.mendes@empresa.pt')
     for (const software of ['Adobe Acrobat Pro', 'Power BI Pro', 'Visual Studio Professional']) {
       await pedirChave(page, software, 'Campanha de dezembro.')
       await expect(page.getByRole('status')).toContainText('à espera da aprovação de Sara Nunes')
     }
     await pedirChave(page, 'PyCharm Professional', 'Campanha de dezembro.')
-    await expect(page.getByRole('alert')).toContainText('3 pedidos à espera de aprovação')
+    await expect(page.getByRole('alert')).toContainText('3 pedidos em curso')
     await capturar(page, '09-carla-limite-de-pedidos')
     await sair(page)
   })
 
-  await test.step('10. A Helena (topo) recebe o código logo', async () => {
+  await test.step('10. A Helena (topo) pede o Power BI: vai logo para o Suporte IT', async () => {
     await entrar(page, 'helena.reis@empresa.pt')
     await pedirChave(page, 'Power BI Pro', 'Painel da direção.')
-    await expect(page.getByRole('status')).toContainText('A sua chave do Power BI Pro')
-    await capturar(page, '10-helena-recebe-logo')
+    await expect(page.getByRole('status')).toContainText('Segue logo para o Suporte IT')
+    await capturar(page, '10-helena-vai-para-o-suporte')
   })
 })

@@ -37,8 +37,7 @@ def motivos(utilizador: dict = Depends(seguranca.utilizador_atual)) -> list[dict
     summary="Aprovar pedido",
     description=(
         "UC04 (RNG01, RNG02). Só o responsável do pedido, um técnico ou um administrador (403 aos outros); "
-        "ninguém aprova os seus próprios pedidos (409 RNG02). As regras do pedido voltam a ser aplicadas "
-        "e a chave é entregue logo; se uma falhar, o pedido fica «Rejeitado» e a resposta é 409."
+        "ninguém aprova os seus próprios pedidos (409 RNG02). O pedido fica «Aprovado» e segue para os técnicos."
     ),
 )
 def aprovar(id_pedido: int, utilizador: dict = Depends(seguranca.utilizador_atual)) -> dict:

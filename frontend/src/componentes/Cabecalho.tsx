@@ -21,6 +21,11 @@ export function IconeChave() {
   )
 }
 
+/** Quem vê o menu «Entregas»: técnicos e administradores (quem entrega as chaves). */
+export function podeEntregar(utilizador: Utilizador): boolean {
+  return utilizador.perfil === 'Técnico' || utilizador.perfil === 'Administrador'
+}
+
 type Props = {
   utilizador: Utilizador
   aoSair: () => void
@@ -48,6 +53,7 @@ function Cabecalho({ utilizador, aoSair }: Props) {
         <NavLink to="/chaves">As minhas chaves</NavLink>
         <NavLink to="/pedir">Pedir chave</NavLink>
         {podeAprovar(utilizador) && <NavLink to="/aprovacoes">Aprovações</NavLink>}
+        {podeEntregar(utilizador) && <NavLink to="/entregas">Entregas</NavLink>}
         {/* RNF02: o menu só esconde; as rotas de admin verificam o perfil no backend. */}
         {utilizador.perfil === 'Administrador' && <NavLink to="/admin">Administração</NavLink>}
       </nav>

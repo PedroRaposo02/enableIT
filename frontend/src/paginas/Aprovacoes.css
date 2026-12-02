@@ -56,3 +56,9 @@
   display: flex;
   gap: var(--e2);
 }
+
+/* Entregas: sem chaves livres, o técnico vê-o logo em âmbar (vai ter de rejeitar ou esperar). */
+.aviso-chaves {
+  color: var(--espera);
+  font-weight: 600;
+}

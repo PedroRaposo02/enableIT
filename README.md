@@ -1,6 +1,6 @@
 # enableIT
 
-O enableIT é uma pequena aplicação interna para gerir chaves de licenças de software. A ideia é simples: um colaborador entra com o email da empresa e pede a chave do programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, nesse momento, o sistema entrega o código, se as regras o permitirem. Do outro lado, o administrador vê quem tem que chaves, consulta o histórico e pode revogar uma chave quando é preciso.
+O enableIT é uma pequena aplicação interna para gerir chaves de licenças de software. Um colaborador entra com o email da empresa e pede o programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, a seguir, um técnico do Suporte IT entrega a chave (ou instala o programa). Do outro lado, o administrador vê quem tem que chaves, consulta o histórico e pode revogar uma chave quando é preciso.
 
 É o projeto do Grupo 2 da Academia Natixis, no módulo DEVPROJ SUP, e continua o trabalho que fizemos no CVDA. Somos a Inês Rodrigues, a Inês Silva, o João Costa e o Pedro Raposo.
 
@@ -9,13 +9,12 @@ Se quiser perceber o projeto com calma (porque é que está feito assim, que reg
 ## O que já funciona
 
 - Entrar com o email da empresa e a palavra-passe. Um email de fora (por exemplo `@gmail.com`) é recusado.
-- Ver o software que se pode pedir. Quantas chaves livres há de cada programa só o administrador vê.
-- Pedir uma chave. O pedido fica à espera da aprovação do responsável. Quem está no topo da hierarquia recebe o código logo.
-- Ser recusado com uma mensagem clara quando uma regra não deixa: já ter uma chave ou um pedido do mesmo programa, ter já 3 pedidos à espera de aprovação, não haver chaves livres, ou o programa não precisar de chave. Chaves ativas pode ter as que precisar.
-- Aprovar ou rejeitar pedidos na página «Aprovações». Quem aprova é o responsável do colaborador. Técnicos e administradores podem decidir qualquer pedido pendente, em substituição, com o filtro «Todos os pendentes».
-- Ver «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
-- Na «Administração» (só administradores): consultar os utilizadores (cada um com uma ficha, onde se veem e revogam as chaves dessa pessoa), o software com os totais de chaves, todas as chaves com quem as está a usar, e os registos de atividade, com filtros por pessoa, programa, estado e datas.
-- Revogar uma chave, com um motivo. A chave fica logo livre para outra pessoa.
+- Pedir um programa: com chave (Power BI, Visual Studio...) ou só a instalação (Notepad++). Quem pede não vê nada sobre chaves livres. O que já tem ou já pediu aparece bloqueado.
+- **Aprovações**: o responsável aprova ou rejeita (com um motivo). Técnicos e administradores podem decidir em substituição, com o filtro «Todos os pendentes». Quem não tem responsável, e os técnicos, fazem pedidos que seguem logo para o Suporte IT.
+- **Entregas** (técnicos): assumir um pedido aprovado e entregar a chave, escolhida automaticamente, ou marcar como instalado. Aqui vê-se quantas chaves livres há. Sem chaves, o pedido é recusado.
+- Limites: no máximo 3 pedidos em curso por pessoa, e nunca dois do mesmo programa.
+- «As minhas chaves», com o código escondido (Mostrar / Copiar), o estado de cada pedido e o histórico completo.
+- **Administração**: utilizadores (cada um com uma ficha, onde se veem e revogam as chaves dessa pessoa), software com os totais, todas as chaves com quem as usa, e registos de atividade com filtros. Uma chave revogada fica «Revogada» e nunca volta a ser entregue.
 
 ## Como pôr a correr
 
@@ -47,10 +46,10 @@ Todos usam a palavra-passe **`Demo1234!`**.
 | Quem | Email | Perfil | Para que serve na demonstração |
 |---|---|---|---|
 | Ana Silva | ana.silva@empresa.pt | Colaborador | Começa com 2 chaves (Power BI e Acrobat) e pede mais |
-| Rui Costa | rui.costa@empresa.pt | Colaborador, responsável da Contabilidade | Aprova os pedidos da Ana e do Bruno |
-| Carla Mendes | carla.mendes@empresa.pt | Colaborador | Fica sem SAP GUI, porque não há chaves livres, e chega ao limite de 3 pedidos à espera |
-| Helena Reis | helena.reis@empresa.pt | Colaborador, topo da hierarquia | Recebe as chaves logo, sem aprovação, e aprova os pedidos dos responsáveis |
-| Pedro Santos | pedro.santos@empresa.pt | Técnico | Aprova em substituição quando o responsável não está |
+| Rui Costa | rui.costa@empresa.pt | Responsável (Contabilidade) | Aprova os pedidos da Ana e do Bruno |
+| Carla Mendes | carla.mendes@empresa.pt | Colaborador | Fica sem SAP GUI, porque não há chaves livres, e chega ao limite de 3 pedidos em curso |
+| Helena Reis | helena.reis@empresa.pt | Responsável, topo da hierarquia | Aprova os pedidos dos responsáveis; os pedidos dela vão logo para o Suporte IT |
+| Pedro Santos | pedro.santos@empresa.pt | Técnico | Assume os pedidos aprovados e entrega as chaves; aprova em substituição |
 | Marta Pinto | marta.pinto@empresa.pt | Administrador | Consulta tudo, revoga chaves e também pode aprovar em substituição |
 
 Há mais alguns utilizadores (a Sara, responsável do Marketing, e os colegas Bruno e Diogo). A lista completa está no [Sobre o projeto](docs/sobre-o-projeto.md#os-dados-de-teste).
@@ -59,7 +58,7 @@ Para experimentar à vontade, sem estragar o guião, há também uma conta de te
 
 | Email | Perfil | Responsável |
 |---|---|---|
-| responsavel@empresa.pt | Colaborador, responsável (topo, sem superior) | — |
+| responsavel@empresa.pt | Responsável (topo, sem superior) | — |
 | colaborador@empresa.pt | Colaborador | Responsável Teste |
 | tecnico@empresa.pt | Técnico | Responsável Teste |
 | admin@empresa.pt | Administrador | Responsável Teste |

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { listarSoftwareAdmin, type SoftwareAdmin } from '../../api.ts'
 
-/** Tabela com todo o software e os totais de chaves (livres, em uso, expiradas). */
+/** Tabela com todo o software e os totais de chaves (livres, em uso, expiradas, revogadas). */
 function Software() {
   const [lista, setLista] = useState<SoftwareAdmin[]>([])
   const [erro, setErro] = useState('')
@@ -28,6 +28,7 @@ function Software() {
           <th>Livres</th>
           <th>Em uso</th>
           <th>Expiradas</th>
+          <th>Revogadas</th>
         </tr>
       </thead>
       <tbody>
@@ -42,6 +43,7 @@ function Software() {
             <td>{s.livres}</td>
             <td>{s.em_uso}</td>
             <td>{s.expiradas}</td>
+            <td>{s.revogadas}</td>
           </tr>
         ))}
       </tbody>

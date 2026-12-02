@@ -11,20 +11,27 @@ import pytest
 from app.regras import (
     RegraVioladaErro,
     escolher_licenca_livre,
+    estado_inicial,
     pode_decidir_pedido,
-    precisa_de_aprovacao,
+    pode_entregar,
+    tipo_do_pedido,
     verificar_chave_revogavel,
+    verificar_email_da_empresa,
+    verificar_estado,
+    verificar_limite_pedidos_em_curso,
     verificar_motivo_de_rejeicao,
     verificar_motivo_de_revogacao,
     verificar_nao_e_o_proprio_pedido,
-    verificar_pedido_pendente,
-    verificar_email_da_empresa,
-    verificar_limite_pedidos_pendentes,
+    verificar_quem_executa,
     verificar_sem_pedido_em_aberto_do_software,
     verificar_software_pedivel,
 )
 
 HOJE = date(2026, 11, 30)
+
+
+def utilizador(id_utilizador, perfil="Colaborador"):
+    return {"id_utilizador": id_utilizador, "perfil": perfil}
 
 
 # --- RNG07: só entra quem tem email da empresa ---
@@ -42,32 +49,30 @@ def test_rng07_recusa_email_de_outro_dominio():
 
 
 def test_rng07_recusa_dominio_que_so_termina_parecido():
-    # «x@falsaempresa.pt» termina em «empresa.pt», mas não é do domínio da empresa.
     with pytest.raises(RegraVioladaErro):
         verificar_email_da_empresa("x@falsaempresa.pt", "empresa.pt")
 
 
-# --- RNG09: só se pede software disponível e com licença ---
+# --- RNG09: só se pede software disponível; sem licença é uma instalação ---
 
 
-def test_rng09_aceita_software_disponivel_com_licenca():
+def test_rng09_aceita_software_disponivel_com_ou_sem_licenca():
     verificar_software_pedivel({"disponivel": True, "requer_licenca": True})
+    verificar_software_pedivel({"disponivel": True, "requer_licenca": False})
 
 
-@pytest.mark.parametrize(
-    "software",
-    [
-        {"disponivel": False, "requer_licenca": True},  # AutoCAD
-        {"disponivel": True, "requer_licenca": False},  # Notepad++
-    ],
-)
-def test_rng09_recusa_software_indisponivel_ou_sem_chave(software):
+def test_rng09_recusa_software_indisponivel():
     with pytest.raises(RegraVioladaErro) as erro:
-        verificar_software_pedivel(software)
+        verificar_software_pedivel({"disponivel": False, "requer_licenca": True})
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG09", "M04")
 
 
-# --- RNG04: um só pedido em aberto (pendente ou com chave ativa) por software ---
+def test_software_sem_licenca_e_uma_instalacao():
+    assert tipo_do_pedido({"requer_licenca": True}) == "Ativação"
+    assert tipo_do_pedido({"requer_licenca": False}) == "Instalação"
+
+
+# --- RNG04: um só pedido em aberto por software ---
 
 
 def test_rng04_aceita_quando_nao_tem_pedido_em_aberto_do_software():
@@ -80,82 +85,42 @@ def test_rng04_recusa_quando_ja_tem_pedido_em_aberto_do_software():
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG04", "M02")
 
 
-# --- RNG06: limite de pedidos à espera de aprovação (as chaves ativas não têm limite) ---
+# --- RNG06: limite de pedidos em curso ---
 
 
-def test_rng06_aceita_quando_tem_2_pedidos_a_espera():
-    verificar_limite_pedidos_pendentes(2, 3)
+def test_rng06_aceita_quando_tem_2_pedidos_em_curso():
+    verificar_limite_pedidos_em_curso(2, 3)
 
 
-def test_rng06_recusa_quando_atinge_o_limite_de_pedidos_a_espera():
+def test_rng06_recusa_quando_atinge_o_limite_de_pedidos_em_curso():
     with pytest.raises(RegraVioladaErro) as erro:
-        verificar_limite_pedidos_pendentes(3, 3)
+        verificar_limite_pedidos_em_curso(3, 3)
     assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG06", "M01")
-    assert "3 pedidos à espera" in erro.value.mensagem
+    assert "3 pedidos em curso" in erro.value.mensagem
 
 
-# --- RNG05: só se entrega uma chave Ativa, dentro da validade e livre ---
+# --- RNG01: em que estado nasce o pedido ---
 
 
-def licenca(id_licenca, estado="Ativa", validade=date(2027, 12, 31)):
-    """Cria uma licença de teste com os campos que a regra usa."""
-    return {"id_licenca": id_licenca, "estado": estado, "data_fim_validade": validade}
+def test_rng01_pedido_de_quem_tem_responsavel_fica_pendente():
+    assert estado_inicial({"perfil": "Colaborador", "id_responsavel": "U010"}) == "Pendente de aprovação"
 
 
-def test_rng05_escolhe_a_licenca_livre_com_id_mais_baixo():
-    escolhida = escolher_licenca_livre([licenca("L0033"), licenca("L0031")], HOJE)
-    assert escolhida["id_licenca"] == "L0031"
+def test_rng01_sem_responsavel_vai_logo_para_os_tecnicos():
+    assert estado_inicial({"perfil": "Responsável", "id_responsavel": None}) == "Aprovado"
 
 
-def test_rng05_licenca_expirada_nunca_e_escolhida():
-    escolhida = escolher_licenca_livre(
-        [licenca("L0021"), licenca("L0020", estado="Expirada")], HOJE
-    )
-    assert escolhida["id_licenca"] == "L0021"
+def test_rng01_pedido_de_um_tecnico_e_aprovado_automaticamente():
+    assert estado_inicial({"perfil": "Técnico", "id_responsavel": "U020"}) == "Aprovado"
 
 
-def test_rng05_licenca_fora_da_validade_nunca_e_escolhida():
-    with pytest.raises(RegraVioladaErro):
-        escolher_licenca_livre([licenca("L0001", validade=date(2026, 11, 29))], HOJE)
+# --- UC04: quem decide e em que estado ---
 
-
-def test_rng05_aceita_licenca_que_expira_hoje():
-    escolhida = escolher_licenca_livre([licenca("L0001", validade=HOJE)], HOJE)
-    assert escolhida["id_licenca"] == "L0001"
-
-
-def test_rng05_recusa_quando_nao_ha_licencas_livres():
-    with pytest.raises(RegraVioladaErro) as erro:
-        escolher_licenca_livre([], HOJE)
-    assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG05", "M03")
-
-
-# --- RNG01: quem precisa de aprovação ---
-
-
-def test_rng01_pedido_de_quem_tem_responsavel_precisa_de_aprovacao():
-    assert precisa_de_aprovacao({"id_responsavel": "U010"}, {"requer_aprovacao": True}) is True
-
-
-def test_rng01_topo_da_hierarquia_recebe_logo():
-    assert precisa_de_aprovacao({"id_responsavel": None}, {"requer_aprovacao": True}) is False
-
-
-def test_rng01_software_sem_requer_aprovacao_e_entregue_logo():
-    assert precisa_de_aprovacao({"id_responsavel": "U010"}, {"requer_aprovacao": False}) is False
-
-
-# --- UC04: quem pode decidir um pedido ---
-
-PEDIDO_DA_ANA = {"id_colaborador": "U001", "id_responsavel": "U010", "estado": "Pendente de aprovação"}
-
-
-def utilizador(id_utilizador, perfil="Colaborador"):
-    return {"id_utilizador": id_utilizador, "perfil": perfil}
+PEDIDO_DA_ANA = {"id_colaborador": "U001", "id_responsavel": "U010", "id_tecnico": None, "estado": "Pendente de aprovação"}
 
 
 def test_uc04_o_responsavel_do_pedido_pode_decidir():
-    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U010")) is True
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U010", "Responsável")) is True
 
 
 def test_uc04_tecnico_e_administrador_podem_decidir_como_substitutos():
@@ -163,25 +128,23 @@ def test_uc04_tecnico_e_administrador_podem_decidir_como_substitutos():
     assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U040", "Administrador")) is True
 
 
-def test_uc04_outro_colaborador_nao_pode_decidir():
-    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U011")) is False
+def test_uc04_outro_responsavel_ou_colaborador_nao_decide():
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U011", "Responsável")) is False
+    assert pode_decidir_pedido(PEDIDO_DA_ANA, utilizador("U002")) is False
 
 
-def test_rng02_ninguem_decide_o_proprio_pedido():
-    pedido_do_tecnico = {"id_colaborador": "U030", "id_responsavel": "U020", "estado": "Pendente de aprovação"}
+def test_rng02_ninguem_trata_o_proprio_pedido():
+    pedido_do_tecnico = {**PEDIDO_DA_ANA, "id_colaborador": "U030"}
     with pytest.raises(RegraVioladaErro) as erro:
         verificar_nao_e_o_proprio_pedido(pedido_do_tecnico, utilizador("U030", "Técnico"))
     assert erro.value.codigo_regra == "RNG02"
 
 
-def test_rng01_pedido_que_ja_nao_esta_pendente_nao_se_decide_outra_vez():
-    verificar_pedido_pendente(PEDIDO_DA_ANA)
+def test_rng01_cada_passo_so_no_estado_certo():
+    verificar_estado(PEDIDO_DA_ANA, "Pendente de aprovação", "Já não está pendente.")
     with pytest.raises(RegraVioladaErro) as erro:
-        verificar_pedido_pendente({**PEDIDO_DA_ANA, "estado": "Concluído"})
-    assert erro.value.codigo_regra == "RNG01"
-
-
-# --- RNG03: a rejeição tem motivo de rejeição ---
+        verificar_estado({**PEDIDO_DA_ANA, "estado": "Aprovado"}, "Pendente de aprovação", "Já não está pendente.")
+    assert (erro.value.codigo_regra, erro.value.mensagem) == ("RNG01", "Já não está pendente.")
 
 
 @pytest.mark.parametrize("categoria", ["Sem justificação", "Alternativa existente", "Custo/licenças", "Segurança"])
@@ -196,15 +159,66 @@ def test_rng03_recusa_motivo_inexistente_automatico_ou_de_revogacao(motivo):
     assert erro.value.codigo_regra == "RNG03"
 
 
+# --- Entrega pelo técnico ---
+
+
+def test_so_tecnicos_e_administradores_entregam():
+    assert pode_entregar(utilizador("U030", "Técnico")) is True
+    assert pode_entregar(utilizador("U040", "Administrador")) is True
+    assert pode_entregar(utilizador("U010", "Responsável")) is False
+
+
+def test_so_quem_assumiu_o_pedido_o_entrega():
+    em_execucao = {**PEDIDO_DA_ANA, "estado": "Em execução", "id_tecnico": "U030"}
+    verificar_quem_executa(em_execucao, utilizador("U030", "Técnico"))
+    verificar_quem_executa(em_execucao, utilizador("U040", "Administrador"))
+    with pytest.raises(RegraVioladaErro):
+        verificar_quem_executa(em_execucao, utilizador("U104", "Técnico"))
+
+
+# --- RNG05: na entrega, só uma chave Ativa, dentro da validade e livre ---
+
+
+def licenca(id_licenca, estado="Ativa", validade=date(2027, 12, 31)):
+    """Cria uma licença de teste com os campos que a regra usa."""
+    return {"id_licenca": id_licenca, "estado": estado, "data_fim_validade": validade}
+
+
+def test_rng05_escolhe_a_licenca_livre_com_id_mais_baixo():
+    escolhida = escolher_licenca_livre([licenca("L0033"), licenca("L0031")], HOJE)
+    assert escolhida["id_licenca"] == "L0031"
+
+
+@pytest.mark.parametrize("estado", ["Expirada", "Revogada"])
+def test_rng05_licenca_expirada_ou_revogada_nunca_e_escolhida(estado):
+    escolhida = escolher_licenca_livre([licenca("L0021"), licenca("L0020", estado=estado)], HOJE)
+    assert escolhida["id_licenca"] == "L0021"
+
+
+def test_rng05_licenca_fora_da_validade_nunca_e_escolhida():
+    with pytest.raises(RegraVioladaErro):
+        escolher_licenca_livre([licenca("L0001", validade=date(2026, 11, 29))], HOJE)
+
+
+def test_rng05_aceita_licenca_que_expira_hoje():
+    assert escolher_licenca_livre([licenca("L0001", validade=HOJE)], HOJE)["id_licenca"] == "L0001"
+
+
+def test_rng05_recusa_quando_nao_ha_licencas_livres():
+    with pytest.raises(RegraVioladaErro) as erro:
+        escolher_licenca_livre([], HOJE)
+    assert (erro.value.codigo_regra, erro.value.id_motivo_recusa) == ("RNG05", "M03")
+
+
 # --- RNG08: revogar uma chave ---
 
 
 def test_rng08_so_se_revoga_uma_chave_ativa():
     verificar_chave_revogavel({"estado": "Concluído", "id_licenca": "L0020"})
     for pedido in [
-        {"estado": "Revogado", "id_licenca": None},
-        {"estado": "Pendente de aprovação", "id_licenca": None},
-        {"estado": "Rejeitado", "id_licenca": None},
+        {"estado": "Revogado", "id_licenca": "L0020"},
+        {"estado": "Concluído", "id_licenca": None},  # instalação, sem chave
+        {"estado": "Aprovado", "id_licenca": None},
     ]:
         with pytest.raises(RegraVioladaErro) as erro:
             verificar_chave_revogavel(pedido)
@@ -214,6 +228,5 @@ def test_rng08_so_se_revoga_uma_chave_ativa():
 def test_rng08_motivo_tem_de_ser_da_categoria_revogacao():
     verificar_motivo_de_revogacao({"categoria": "Revogação"})
     for motivo in [None, {"categoria": "Sem justificação"}, {"categoria": "Regra automática"}]:
-        with pytest.raises(RegraVioladaErro) as erro:
+        with pytest.raises(RegraVioladaErro):
             verificar_motivo_de_revogacao(motivo)
-        assert erro.value.codigo_regra == "RNG08"

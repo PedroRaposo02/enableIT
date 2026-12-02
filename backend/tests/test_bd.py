@@ -20,7 +20,7 @@ from psycopg import sql
         ("dim_software", 7),
         ("dim_licenca", 16),
         ("dim_motivo_recusa", 12),
-        ("fact_pedido", 14),  # 7 pedidos: 6 com pedido + aprovação, e o 1029 também revogado
+        ("fact_pedido", 29),  # 7 pedidos de 4 passos (pedido, aprovação, técnico, fim) + a revogação do 1029
     ],
 )
 def test_seed_tem_as_contagens_da_seccao_8(consultar, tabela, total_esperado):
@@ -79,7 +79,7 @@ def test_vista_mostra_a_linha_mais_recente_do_pedido(consultar):
         "SELECT estado, id_licenca, id_motivo_recusa, id_autor "
         "FROM v_pedido_atual WHERE id_pedido = 1029"
     )
-    assert (estado, id_licenca, id_motivo, id_autor) == ("Revogado", None, "M11", "U040")
+    assert (estado, id_licenca, id_motivo, id_autor) == ("Revogado", "L0050", "M11", "U040")
 
 
 # --- Estado inicial dos dados de teste ---
@@ -113,8 +113,17 @@ def test_sap_gui_nao_tem_chaves_livres(consultar):
     assert consultar(SQL_LICENCAS_LIVRES, ("SW001",)) == []
 
 
-def test_pycharm_tem_a_l0050_livre_depois_da_revogacao(consultar):
-    assert consultar(SQL_LICENCAS_LIVRES, ("SW005",)) == [("L0050",), ("L0051",)]
+def test_rng08_a_l0050_revogada_nao_volta_a_estar_livre(consultar):
+    assert consultar(SQL_LICENCAS_LIVRES, ("SW005",)) == [("L0051",)]
+    assert consultar("SELECT estado FROM dim_licenca WHERE id_licenca = 'L0050'") == [("Revogada",)]
+
+
+def test_quem_tem_pessoas_a_cargo_tem_o_perfil_responsavel(consultar):
+    linhas = consultar(
+        "SELECT DISTINCT r.id_utilizador, r.perfil FROM dim_utilizador u "
+        "JOIN dim_utilizador r ON r.id_utilizador = u.id_responsavel ORDER BY 1"
+    )
+    assert linhas == [("U010", "Responsável"), ("U011", "Responsável"), ("U020", "Responsável"), ("U102", "Responsável")]
 
 
 def test_acrobat_so_tem_a_l0021_livre_porque_a_l0022_expirou(consultar):

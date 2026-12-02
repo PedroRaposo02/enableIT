@@ -12,8 +12,8 @@ CREATE TABLE dim_utilizador (
     -- O email guarda-se em minúsculas, para o login não depender de maiúsculas.
     email               VARCHAR(150) NOT NULL UNIQUE CHECK (email = lower(email)),
     departamento        VARCHAR(80)  NOT NULL,
-    -- Ser responsável resulta da hierarquia (id_responsavel), não do perfil.
-    perfil              VARCHAR(20)  NOT NULL CHECK (perfil IN ('Colaborador', 'Técnico', 'Administrador')),
+    -- Responsável = quem tem pessoas a cargo (aprova os pedidos delas).
+    perfil              VARCHAR(20)  NOT NULL CHECK (perfil IN ('Colaborador', 'Responsável', 'Técnico', 'Administrador')),
     id_responsavel      VARCHAR(10)  REFERENCES dim_utilizador (id_utilizador),
     palavra_passe_hash  VARCHAR(100) NOT NULL  -- ★ M4
 );
@@ -23,7 +23,7 @@ COMMENT ON COLUMN dim_utilizador.id_utilizador IS 'Código interno (ex.: U001).'
 COMMENT ON COLUMN dim_utilizador.nome IS 'Nome completo.';
 COMMENT ON COLUMN dim_utilizador.email IS 'Email da empresa (ex.: ana.silva@empresa.pt), guardado em minúsculas.';
 COMMENT ON COLUMN dim_utilizador.departamento IS 'Departamento (ex.: Contabilidade).';
-COMMENT ON COLUMN dim_utilizador.perfil IS 'Colaborador, Técnico ou Administrador. Ser responsável resulta da hierarquia, não do perfil.';
+COMMENT ON COLUMN dim_utilizador.perfil IS 'Colaborador, Responsável (tem pessoas a cargo), Técnico ou Administrador.';
 COMMENT ON COLUMN dim_utilizador.id_responsavel IS 'Responsável atual. Só o topo da hierarquia (aprovador designado) fica vazio.';
 COMMENT ON COLUMN dim_utilizador.palavra_passe_hash IS '★ Hash bcrypt da palavra-passe (nunca a palavra-passe em claro).';
 
@@ -58,8 +58,9 @@ CREATE TABLE dim_licenca (
     id_licenca         VARCHAR(10)  PRIMARY KEY,
     id_software        VARCHAR(10)  NOT NULL REFERENCES dim_software (id_software),
     codigo             VARCHAR(100) NOT NULL UNIQUE,
-    -- Só a validade. Se a licença está ocupada não se guarda: vê-se nos pedidos.
-    estado             VARCHAR(10)  NOT NULL CHECK (estado IN ('Ativa', 'Expirada')),
+    -- Ativa, Expirada, ou Revogada (RNG08: nunca volta a ser entregue).
+    -- Se a licença está ocupada não se guarda: vê-se nos pedidos.
+    estado             VARCHAR(10)  NOT NULL CHECK (estado IN ('Ativa', 'Expirada', 'Revogada')),
     data_fim_validade  DATE         NOT NULL
 );
 
@@ -67,7 +68,7 @@ COMMENT ON TABLE dim_licenca IS 'Licenças de software: uma linha por chave.';
 COMMENT ON COLUMN dim_licenca.id_licenca IS 'Código da licença (ex.: L0042).';
 COMMENT ON COLUMN dim_licenca.id_software IS 'Programa da licença.';
 COMMENT ON COLUMN dim_licenca.codigo IS 'A chave dada pelo fabricante (fictícia nos dados de teste).';
-COMMENT ON COLUMN dim_licenca.estado IS 'Validade: Ativa ou Expirada. Se está ocupada vê-se nos pedidos.';
+COMMENT ON COLUMN dim_licenca.estado IS 'Ativa, Expirada ou Revogada (uma chave revogada nunca volta a ser entregue). Se está ocupada vê-se nos pedidos.';
 COMMENT ON COLUMN dim_licenca.data_fim_validade IS 'Até quando a licença é válida.';
 
 -- ============================================================
@@ -141,9 +142,9 @@ COMMENT ON COLUMN fact_pedido.timestamp IS 'Data e hora exata da alteração.';
 COMMENT ON COLUMN fact_pedido.data IS '★ Parte da data do timestamp; é a ligação à dim_data.';
 COMMENT ON COLUMN fact_pedido.id_colaborador IS 'Dono do pedido.';
 COMMENT ON COLUMN fact_pedido.id_responsavel IS 'Responsável do colaborador na altura do pedido.';
-COMMENT ON COLUMN fact_pedido.id_tecnico IS 'Técnico. Não se usa no fluxo principal.';
+COMMENT ON COLUMN fact_pedido.id_tecnico IS 'Técnico que assumiu o pedido e entregou a chave (ou instalou o software).';
 COMMENT ON COLUMN fact_pedido.id_software IS 'Programa pedido.';
-COMMENT ON COLUMN fact_pedido.id_licenca IS 'Chave entregue; vazio se recusado ou revogado.';
+COMMENT ON COLUMN fact_pedido.id_licenca IS 'Chave entregue (também na linha da revogação, para se saber qual foi); vazio enquanto não há chave e nas instalações.';
 COMMENT ON COLUMN fact_pedido.id_motivo_recusa IS 'Motivo da recusa ou da revogação.';
 COMMENT ON COLUMN fact_pedido.id_autor IS '★ Quem fez esta alteração (o colaborador ao pedir, o aprovador ao aprovar ou rejeitar, o administrador ao revogar).';
 COMMENT ON COLUMN fact_pedido.tipo IS 'Instalação ou Ativação. Pedir chave = Ativação.';

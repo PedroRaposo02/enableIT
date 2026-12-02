@@ -8,9 +8,9 @@ Uma captura de ecrã de cada passo do guião de demonstração, tirada pelo test
 | `02-ana-pede-visual-studio.png` | O pedido do Visual Studio fica à espera do Rui |
 | `03-ana-ve-o-que-ja-pediu.png` | O Visual Studio aparece como «Já pediu» e o Power BI como «Já tem esta chave» |
 | `04-email-de-fora-recusado.png` | O email `@gmail.com` não entra |
-| `05a-rui-aprovacoes.png`, `05b-ana-recebe-o-codigo.png` | O Rui aprova e a Ana vê o código |
-| `06a-marta-registos-da-ana.png`, `06b-marta-revoga-na-ficha-da-ana.png` | A Marta vê nos registos a aprovação do Rui e revoga o Acrobat na ficha da Ana |
-| `07a-tecnico-aprova-em-substituicao.png`, `07b-ana-com-o-pycharm.png` | O técnico aprova em substituição |
-| `08-carla-sem-chaves-sap.png` | A Carla pede o SAP GUI e é recusada: não há chaves livres |
-| `09-carla-limite-de-pedidos.png` | Com 3 pedidos à espera, o quarto é recusado |
-| `10-helena-recebe-logo.png` | A Helena, no topo, recebe a chave logo |
+| `05a-rui-aprovacoes.png`, `05b-rui-aprovou.png` | O Rui aprova e o pedido segue para o Suporte IT |
+| `06a-pedro-entregas.png`, `06b-ana-recebe-o-codigo.png` | O técnico vê as chaves livres, assume e entrega; a Ana vê o código |
+| `07a-marta-registos-da-ana.png`, `07b-marta-chave-revogada.png` | A Marta vê a entrega nos registos e revoga o Acrobat, que fica «Revogada» |
+| `08-pedro-sem-chaves-sap.png` | Na entrega do SAP GUI à Carla não há chaves livres: o pedido é recusado |
+| `09-carla-limite-de-pedidos.png` | Com 3 pedidos em curso, o quarto é recusado |
+| `10-helena-vai-para-o-suporte.png` | O pedido da Helena, no topo, vai logo para o Suporte IT |

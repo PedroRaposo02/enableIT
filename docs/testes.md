@@ -38,11 +38,12 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 
 | Ficheiro | O que verifica |
 |---|---|
-| `backend/tests/test_regras.py` | Cada regra sozinha, sem base de dados: RNG01 a RNG07 e RNG09, incluindo quem pode aprovar (o responsável, um técnico, um administrador, mas nunca o próprio) e os motivos que servem para rejeitar, e os limites (2 de 3 chaves passa, 3 de 3 recusa; uma chave expirada ou fora da validade nunca é entregue; o email `x@falsaempresa.pt` não passa por ser «parecido») |
+| `backend/tests/test_regras.py` | Cada regra sozinha, sem base de dados: em que estado nasce o pedido (pendente, ou logo aprovado sem responsável ou para técnicos), quem decide, quem entrega (só quem assumiu), cada passo só no estado certo, os motivos de rejeição e de revogação, o limite de pedidos em curso, e a escolha da chave (nunca expirada, fora da validade nem revogada) |
 | `backend/tests/test_api_auth.py` | Entrar (UC01), também com as 4 contas de teste: login certo com cookie seguro, palavra-passe errada e email desconhecido com a mesma mensagem genérica, email de outro domínio (RNG07), campos em falta, rota protegida sem sessão (401), cookie falsificado, sair, e colaborador numa rota de administrador (403) |
-| `backend/tests/test_api_pedidos.py` | Pedir chave (UC02) com os passos 2, 3, 8, 9 e 10 da demonstração: o pedido fica à espera do responsável, não se pede outra vez o que já se pediu, no máximo 3 pedidos à espera (as chaves ativas não têm limite), quem está no topo recebe logo, cada recusa fica gravada com o motivo certo. Também justificação vazia, software inexistente, o mesmo pedido duas vezes ao mesmo tempo, dois pedidos em simultâneo com 2 já à espera, a lista de software, «As minhas chaves» e o histórico (só para o dono ou o administrador) |
-| `backend/tests/test_api_aprovacoes.py` | Aprovar e rejeitar (UC04) com os passos 5 e 7: o responsável vê e aprova, o técnico aprova em substituição, o filtro «Todos os pendentes» só para técnicos e administradores, outro colaborador não decide (403), ninguém decide o próprio pedido (RNG02), um pedido decidido não se decide outra vez (RNG01), a rejeição exige um motivo de rejeição (RNG03), e um pedido aprovado sem chaves livres fica rejeitado. E dois testes de concorrência: 6 aprovações ao mesmo tempo para 4 chaves livres, e dois aprovadores a decidir o mesmo pedido ao mesmo tempo |
-| `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): colaboradores e técnicos recebem 403 em todas as rotas de admin; utilizadores com o responsável e as chaves ativas; a ficha de um utilizador (e 404 se não existir); software com os totais (livres, em uso, expiradas); chaves com «em uso por»; registos ordenados, com cada filtro e com paginação; revogar (passo 6) liberta a chave, não se revoga duas vezes, e só com um motivo de revogação |
+| `backend/tests/test_api_pedidos.py` | Pedir (UC02): fica à espera do responsável, ou logo aprovado sem responsável e para técnicos; não se recusa por falta de chaves (quem pede não sabe); software sem chave pede-se como instalação; não se pede outra vez o que já se tem ou pediu; no máximo 3 pedidos em curso (os aprovados também contam); pedidos em simultâneo. E as consultas: lista de software sem nada sobre chaves, «As minhas chaves» e o histórico com os 5 passos |
+| `backend/tests/test_api_aprovacoes.py` | Aprovar e rejeitar (UC04): o responsável vê e aprova (o pedido fica «Aprovado», sem chave), substitutos, filtro «Todos os pendentes», ninguém decide o próprio pedido, um pedido decidido não se decide outra vez, motivo de rejeição obrigatório, e dois aprovadores ao mesmo tempo |
+| `backend/tests/test_api_entregas.py` | Entregas pelo técnico: a lista com as chaves livres (só técnicos e admins), assumir e entregar a chave de número mais baixo, instalar software sem chave, sem chaves livres o pedido fica recusado (RNG05), só quem assumiu entrega, o pedido de um técnico é entregue por outro, rejeitar com motivo, 6 entregas em simultâneo para 4 chaves e dois técnicos a assumir o mesmo pedido |
+| `backend/tests/test_api_admin.py` | A administração (UC08 a UC11): 403 aos outros perfis; utilizadores e a ficha de cada um; software com os totais (livres, em uso, expiradas, revogadas); chaves com «em uso por»; registos com cada filtro e paginação; revogar deixa a chave «Revogada» e não volta a ser entregue; não se revoga duas vezes; motivo de revogação obrigatório |
 | `backend/tests/test_guiao.py` | O guião de demonstração completo, os 10 passos seguidos, via API |
 | `backend/tests/test_bd.py` | A base de dados: contagens dos dados de teste, calendário em português, palavras-passe em hash, a vista do estado atual, chaves livres, chaves estrangeiras, valores permitidos, e que a base recusa alterar ou apagar o histórico (RNF03) |
 | `backend/tests/test_api_saude.py` | A rota de saúde responde «ok», ou 503 quando a base de dados não responde |
@@ -52,6 +53,7 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | `frontend/src/paginas/Aprovacoes.test.tsx` | A página Aprovações: o responsável aprova, o filtro «Todos os pendentes» só aparece a técnicos e administradores, «Rejeitar» só fica ativo depois de escolher o motivo, e quem vê o menu |
 
 | `e2e/testes/guiao.spec.ts` | O guião de demonstração inteiro no browser (os 10 passos), com uma captura de ecrã por passo em [docs/testes/](testes/) |
+| `frontend/src/paginas/Entregas.test.tsx` | A página Entregas: separa «Por assumir» de «Em execução», mostra as chaves livres, assume um pedido e só deixa entregar o que o técnico assumiu |
 | `frontend/src/paginas/admin/Admin.test.tsx` | As páginas de administração: só a chave em uso tem «Revogar», que pede o motivo antes de confirmar; os filtros dos registos vão no pedido à API |
 
 ## Rastreabilidade: cada requisito e o teste que o cobre
@@ -74,18 +76,19 @@ Em cada push e pull request, o GitHub Actions corre os três (backend, frontend 
 | RNG02 | Ninguém aprova os seus pedidos; o de um responsável vai para o superior | `test_regras.py`, `test_api_aprovacoes.py` |
 | RNG03 | A rejeição tem um motivo de rejeição | `test_regras.py`, `test_api_aprovacoes.py`, `Aprovacoes.test.tsx` |
 | RNG04 | Um só pedido em aberto por software | `test_regras.py`, `test_api_pedidos.py` (Power BI da Ana, dois pendentes) |
-| RNG05 | Só se entrega uma chave ativa, válida e livre | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_bd.py` |
-| RNG06 | No máximo 3 pedidos à espera de aprovação (as chaves ativas não têm limite) | `test_regras.py`, `test_api_pedidos.py` (passo 9, chaves sem limite, dois pedidos em simultâneo), E2E passo 9 |
+| RF05, RF06 | O técnico assume o pedido aprovado e entrega a chave (ou instala) | `test_api_entregas.py`, `Entregas.test.tsx`, E2E passos 6 e 8 |
+| RNG05 | Só se entrega uma chave ativa, válida e livre (verifica-se na entrega) | `test_regras.py`, `test_api_pedidos.py` (passo 8), `test_api_aprovacoes.py` (sem chaves ao aprovar, aprovações em simultâneo), `test_bd.py` |
+| RNG06 | No máximo 3 pedidos em curso (à espera, aprovados ou em execução) | `test_regras.py`, `test_api_pedidos.py` (passo 9, aprovados contam, dois pedidos em simultâneo), E2E passo 9 |
 | RNG07 | Só entra o email da empresa | `test_regras.py`, `test_api_auth.py`, `App.test.tsx`, E2E passo 4 |
-| RNG08 | Revogar exige motivo de revogação e liberta a chave | `test_regras.py`, `test_api_admin.py` |
-| RNG09 | Só se pede software disponível e com licença | `test_regras.py`, `test_api_pedidos.py`, `PedirChave.test.tsx`, E2E passo 8 |
+| RNG08 | Revogar exige motivo de revogação; a chave fica «Revogada» e nunca volta a ser entregue | `test_regras.py`, `test_api_admin.py`, `test_bd.py`, E2E passo 7 |
+| RNG09 | Só se pede software disponível; sem chave, é uma instalação | `test_regras.py`, `test_api_pedidos.py`, `test_api_entregas.py`, `PedirChave.test.tsx` |
 
 ## Resultados
 
 | Data | Parte | Resultado |
 |---|---|---|
-| 2026-11-30 | Backend (pytest) | 146 de 146 a passar (os de concorrência, também 10 vezes seguidas) |
-| 2026-11-30 | Frontend (Vitest) | 18 de 18 a passar |
+| 2026-12-02 | Backend (pytest), com o fluxo do técnico | 164 de 164 a passar (os de concorrência, também 5 vezes seguidas) |
+| 2026-12-02 | Frontend (Vitest), com o fluxo do técnico | 21 de 21 a passar |
 | 2026-11-30 | E2E (Playwright, Chromium) | O guião completo a passar, com 12 capturas de ecrã em [docs/testes/](testes/) |
 | 2026-11-30 | E2E, depois do novo design | 11 de 12 corridas a passar; uma falha no passo 2, ainda sem causa conhecida (ver os problemas) |
 
@@ -113,3 +116,4 @@ Falta a sessão de aceitação: cada pessoa do grupo corre o guião à mão com 
 | O E2E falhava de vez em quando: uma vez a mensagem do pedido não apareceu, outra vez a lista de software não carregou, outra vez o login demorou mais de 5 segundos | Nos registos do backend estava `ConnectionTimeout`: abrir a ligação ao PostgreSQL demorou mais de 3 segundos. Não era a consulta. Medimos 635 ligações durante o E2E: o DNS e a rede estavam sempre a ~0 ms, e o tempo perdia-se no arranque do processo que o PostgreSQL cria para cada ligação nova. O servidor (que é o mesmo onde a aplicação vai ficar) tinha 5 GB de memória em *swap*; com o browser do E2E a pedir mais memória, partes do PostgreSQL iam para o disco, e cada ligação nova tinha de esperar que voltassem. Primeiro subimos o limite para 10 s, mas isso só escondia o problema | O backend passou a usar um **pool de ligações** (`psycopg_pool`): as ligações ficam abertas e são reutilizadas, por isso o PostgreSQL já não arranca um processo por pedido. O limite voltou a 3 s. Teste novo: `test_ligacoes.py` (20 pedidos seguidos usam no máximo as ligações do pool) |
 | O botão «Copiar» não fazia nada na instância de teste do laboratório | O browser só deixa usar a área de transferência (`navigator.clipboard`) em HTTPS ou em `localhost`, e o laboratório usa HTTP. No servidor, com HTTPS, funcionaria | Em HTTP, o botão usa o método antigo (uma caixa de texto escondida e «copiar»). Testado nos dois casos em `BotaoCopiar.test.tsx` |
 | Ao rever os vídeos: em «Pedir chave», a Ana podia escolher outra vez o que já tinha pedido ou já tinha, e só depois de carregar no botão é que era recusada; as recusas inúteis enchiam «Os meus pedidos» | O ecrã não sabia o que a pessoa já tinha ou já pedira | A lista de software diz agora, para cada programa, se a pessoa já o tem ou já o pediu, e o ecrã mostra-o bloqueado com a razão. A API continua a recusar (RNG04) se alguém tentar na mesma |
+| Com o perfil «Responsável», os responsáveis passaram a ver o filtro «Todos os pendentes», que é só para técnicos e administradores | O ecrã mostrava o filtro a quem «não fosse colaborador», o que estava certo antes de haver o perfil «Responsável» | O ecrã passou a mostrá-lo só a técnicos e administradores. O teste de `Aprovacoes.test.tsx` apanhou o erro (o backend já recusava com 403) |

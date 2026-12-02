@@ -11,11 +11,12 @@ import './MinhasChaves.css'
  * Traduz o estado guardado na base de dados para o rótulo do ecrã.
  * @param estado - estado da fact_pedido (ex.: "Concluído").
  * @param temCodigo - se o pedido tem uma chave entregue.
- * @returns «À espera de aprovação», «Ativa», «Revogada», «Recusado» ou o próprio estado.
+ * @returns «À espera de aprovação», «Aprovado», «Em execução», «Ativa», «Instalado», «Revogada»,
+ *   «Recusado» ou o próprio estado.
  */
 export function rotuloEstado(estado: string, temCodigo: boolean): string {
   if (estado === 'Pendente de aprovação') return 'À espera de aprovação'
-  if (estado === 'Concluído' && temCodigo) return 'Ativa'
+  if (estado === 'Concluído') return temCodigo ? 'Ativa' : 'Instalado'
   if (estado === 'Revogado') return 'Revogada'
   if (estado === 'Rejeitado') return 'Recusado'
   return estado

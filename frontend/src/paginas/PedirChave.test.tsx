@@ -26,54 +26,53 @@ function simularApi(estadoPedido: number, corpoPedido: unknown) {
   return fetchFalso
 }
 
-/** Passo 1: escolhe o Visual Studio. Passo 2: escreve a justificação. Depois pede. */
-async function pedirVisualStudio() {
-  fireEvent.click(await screen.findByRole('radio', { name: /Visual Studio Professional/ }))
+/** Passo 1: escolhe o programa. Passo 2: escreve a justificação. Depois pede. */
+async function pedir(software: string) {
+  fireEvent.click(await screen.findByRole('radio', { name: new RegExp(software.replace('+', '\\+')) }))
   fireEvent.change(screen.getByLabelText('Justificação'), { target: { value: 'Desenvolver macros.' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Pedir chave do Visual Studio Professional' }))
+  fireEvent.click(screen.getByRole('button', { name: `Pedir ${software}` }))
 }
 
-test('no topo da hierarquia mostra logo a etiqueta com o código e o botão Copiar', async () => {
-  simularApi(201, { id_pedido: 1100, estado: 'Concluído', codigo: 'F4LJV-42KN2-AG2ED-YYBB8', aprovador: null })
-  render(<PedirChave />)
-  await pedirVisualStudio()
-  const etiqueta = await screen.findByRole('article', { name: 'Visual Studio Professional' })
-  expect(etiqueta.textContent).toContain('F4LJV-42KN2-AG2ED-YYBB8')
-  expect(screen.getByRole('button', { name: 'Copiar' })).toBeTruthy()
-})
-
 test('com responsável diz que o pedido fica à espera da aprovação dele', async () => {
-  simularApi(201, { id_pedido: 1100, estado: 'Pendente de aprovação', codigo: null, aprovador: 'Rui Costa' })
+  simularApi(201, { id_pedido: 1100, estado: 'Pendente de aprovação', aprovador: 'Rui Costa' })
   render(<PedirChave />)
-  await pedirVisualStudio()
+  await pedir('Visual Studio Professional')
   expect((await screen.findByRole('status')).textContent).toContain('à espera da aprovação de Rui Costa')
 })
 
-test('mostra a mensagem da regra quando o pedido é recusado', async () => {
-  simularApi(409, { codigo_regra: 'RNG06', mensagem: 'Atingiu o limite de 3 chaves ativas.' })
+test('sem responsável diz que segue logo para o Suporte IT, e não mostra nenhum código', async () => {
+  simularApi(201, { id_pedido: 1100, estado: 'Aprovado', aprovador: null })
   render(<PedirChave />)
-  await pedirVisualStudio()
-  expect((await screen.findByRole('alert')).textContent).toBe('Atingiu o limite de 3 chaves ativas.')
+  await pedir('Visual Studio Professional')
+  expect((await screen.findByRole('status')).textContent).toContain('Suporte IT')
+  expect(screen.queryByRole('button', { name: 'Copiar' })).toBeNull()
+})
+
+test('mostra a mensagem da regra quando o pedido é recusado', async () => {
+  simularApi(409, { codigo_regra: 'RNG06', mensagem: 'Já tem 3 pedidos em curso.' })
+  render(<PedirChave />)
+  await pedir('Visual Studio Professional')
+  expect((await screen.findByRole('alert')).textContent).toBe('Já tem 3 pedidos em curso.')
 })
 
 test('sem programa ou sem justificação não faz o pedido', async () => {
   const fetchFalso = simularApi(201, {})
   render(<PedirChave />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Pedir chave' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Pedir' }))
   expect(screen.getByRole('alert').textContent).toContain('Escolha o programa')
   fireEvent.click(screen.getByRole('radio', { name: /SAP GUI/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Pedir chave do SAP GUI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pedir SAP GUI' }))
   expect(screen.getByRole('alert').textContent).toContain('para que precisa')
   expect(fetchFalso).toHaveBeenCalledTimes(1) // só o GET da lista
 })
 
-test('não mostra as chaves livres; o software sem chave não se pode escolher', async () => {
-  simularApi(201, {})
+test('o software sem chave pede-se como instalação, e não há nada sobre chaves livres', async () => {
+  simularApi(201, { id_pedido: 1101, estado: 'Pendente de aprovação', aprovador: 'Rui Costa' })
   render(<PedirChave />)
-  const notepad = (await screen.findByRole('radio', { name: /Notepad\+\+/ })) as HTMLInputElement
-  expect(notepad.disabled).toBe(true)
-  expect(screen.getByText('Não precisa de chave')).toBeTruthy()
-  expect(screen.queryByText(/chaves livres/i)).toBeNull()
+  expect(await screen.findByText('Don Ho, instalação sem chave')).toBeTruthy()
+  expect(screen.queryByText(/chaves livres|sem chaves/i)).toBeNull()
+  await pedir('Notepad++')
+  expect((await screen.findByRole('status')).textContent).toContain('Notepad++')
 })
 
 test('o que já tem ou já pediu não se pode escolher outra vez (RNG04)', async () => {
@@ -83,5 +82,5 @@ test('o que já tem ou já pediu não se pode escolher outra vez (RNG04)', async
   const pycharm = screen.getByRole('radio', { name: /PyCharm Professional/ }) as HTMLInputElement
   expect([powerBi.disabled, pycharm.disabled]).toEqual([true, true])
   expect(screen.getByText('Já tem esta chave')).toBeTruthy()
-  expect(screen.getByText('Já pediu: à espera de aprovação')).toBeTruthy()
+  expect(screen.getByText('Já pediu: o pedido está em curso')).toBeTruthy()
 })

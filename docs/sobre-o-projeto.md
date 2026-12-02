@@ -12,48 +12,44 @@ No DEVPROJ, o enunciado do nosso grupo («Key Controller») pede uma coisa mais 
 
 Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que encaixava.
 
-- **A aprovação mantém-se.** Como no CVDA, cada pedido passa pelo responsável do colaborador. O pedido de um responsável vai para o superior dele, e quem está no topo da hierarquia recebe a chave logo. Chegámos a pensar em entregar a chave na hora, como o enunciado sugere, mas decidimos que os pedidos tinham de seguir a hierarquia da empresa.
-- **Sem técnico a instalar.** No CVDA, um técnico pegava no pedido e instalava o software. Aqui não há instalação: quando o pedido é aprovado, o sistema escolhe sozinho uma chave livre e entrega o código. Os técnicos (e os administradores) passam a ter outro papel: podem aprovar ou rejeitar em substituição, quando o responsável não está. Por isso, estados como «Aprovado» e «Em execução» existem no modelo mas não se usam: a aprovação grava logo o pedido como concluído, com a chave.
+- **A aprovação mantém-se.** Como no CVDA, cada pedido passa pelo responsável do colaborador. O pedido de um responsável vai para o superior dele. Chegámos a pensar em entregar a chave na hora, como o enunciado sugere, mas decidimos que os pedidos tinham de seguir a hierarquia da empresa.
+- **O técnico volta a ter o seu papel.** Como no CVDA, depois de aprovado o pedido vai para o Suporte IT: um técnico assume-o (fica «Em execução») e entrega a chave ou instala o programa (fica «Concluído»). O responsável só aprova ou rejeita: não vê chaves. Quem não tem responsável, e os próprios técnicos, fazem pedidos que seguem logo para o Suporte IT.
 - **O mesmo modelo de dados.** Mantivemos o modelo em estrela que desenhámos na PL04, com os mesmos nomes de tabelas e campos, e acrescentámos só o mínimo (a lista está em [modelo-dados.md](modelo-dados.md)).
 - **Os mesmos códigos de requisitos.** As regras e os requisitos mantêm os códigos do CVDA (RF01, RNF03, RNG04, ...). As regras novas continuam a numeração a partir de RNG06. Assim, quem conhece o trabalho anterior encontra tudo no mesmo sítio.
 
 ## Como funciona, visto pelo utilizador
 
-**A Ana, colaboradora da Contabilidade**, abre a aplicação e entra com `ana.silva@empresa.pt`. Vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escreve para que precisa do Visual Studio e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui, o responsável dela. Se voltar a «Pedir chave», o Visual Studio já aparece bloqueado, com «Já pediu: à espera de aprovação», e o mesmo acontece aos programas de que já tem chave. Assim nem chega a fazer um pedido que ia ser recusado.
+**A Ana, colaboradora da Contabilidade**, entra com `ana.silva@empresa.pt` e vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escolhe o Visual Studio, escreve para que precisa e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui. Não lhe diz nada sobre se há chaves livres: isso não é com ela.
 
-**O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e carrega em «Aprovar». Nesse momento, o sistema entrega a chave e a Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Se o Rui não concordar, rejeita e escolhe um motivo (por exemplo, «Já existe alternativa aprovada»).
+**O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e aprova. O pedido segue para o Suporte IT. O Rui nunca vê chaves nem códigos.
 
-**O Pedro, técnico do Suporte IT**, entra em ação quando o Rui está de férias. Na mesma página, liga o filtro «Todos os pendentes» e decide o pedido em vez dele. Este filtro fica à parte de propósito, para os técnicos e administradores não terem a página cheia de pedidos que não lhes dizem respeito.
+**O Pedro, técnico do Suporte IT**, abre «Entregas». Vê os pedidos aprovados e, para cada programa, quantas chaves livres há. Assume o pedido da Ana (fica «Em execução» em nome dele) e carrega em «Entregar chave»: o sistema dá a chave livre de número mais baixo e o pedido fica «Concluído». A Ana passa a ver o código em «As minhas chaves», com um botão para o copiar. Se não houver chaves livres, o pedido fica recusado com esse motivo. Nos programas sem chave, como o Notepad++, o Pedro instala-o e marca-o como instalado. Quando um responsável está de férias, o Pedro também pode aprovar no lugar dele, com o filtro «Todos os pendentes».
 
-**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (com o responsável e quantas chaves cada um tem; o nome de cada um abre a **ficha da pessoa**, com as chaves e todos os pedidos dela), o software (com quantas chaves há, livres, em uso e expiradas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, incluindo as recusas, com filtros. Se a Ana já não precisar do Acrobat, a Marta abre a ficha da Ana (ou a página «Chaves»), carrega em «Revogar» na chave dela, escolhe o motivo e confirma. A chave volta logo a ficar livre para outra pessoa, e a Ana passa a vê-la como «Revogada».
+**A Marta, administradora**, entra diretamente na «Administração». Vê todos os utilizadores (cada nome abre a **ficha da pessoa**, com as chaves e os pedidos dela), o software (quantas chaves há, livres, em uso, expiradas e revogadas), todas as chaves (e quem tem cada uma) e o registo de tudo o que aconteceu, com filtros. Se a Ana já não precisar do Acrobat, a Marta revoga a chave na ficha dela, com um motivo. A chave fica «Revogada» e **nunca volta a ser entregue**.
 
 ## As regras
 
-Quando alguém pede uma chave, o sistema verifica as regras sempre por esta ordem e para na primeira que falhar:
+Quando alguém pede, o sistema verifica, por esta ordem, e para na primeira que falhar:
 
-1. **O programa pode ser pedido?** Tem de estar disponível e de precisar de chave. O Notepad++, por exemplo, é gratuito e aparece com a indicação «não precisa de chave». (RNG09)
-2. **Já tem um pedido deste programa em aberto?** Ninguém pode ter duas chaves do mesmo software, nem pedir outra vez o que já pediu. O ecrã «Pedir chave» já mostra esses programas bloqueados, com a razão; a API confirma na mesma. (RNG04)
-3. **Já tem 3 pedidos à espera?** Cada pessoa pode ter as chaves de que precisar, mas só 3 pedidos à espera de aprovação de cada vez. Assim ninguém enche a lista do responsável com dez pedidos de uma vez. O número está numa configuração e pode mudar. (RNG06)
-4. **Há uma chave livre?** Tem de existir uma chave ativa, dentro da validade e que ninguém esteja a usar. (RNG05)
+1. **O programa está disponível?** O AutoCAD, por exemplo, não está. Os programas sem chave (como o Notepad++) pedem-se como instalação. (RNG09)
+2. **Já tem este programa, ou um pedido dele em curso?** O ecrã «Pedir chave» já mostra esses programas bloqueados, com a razão; a API confirma na mesma. (RNG04)
+3. **Já tem 3 pedidos em curso?** Cada pessoa pode ter as chaves de que precisar, mas só 3 pedidos por terminar (à espera de aprovação, aprovados ou em execução) de cada vez. O número está numa configuração e pode mudar. (RNG06)
 
-Se tudo passar, o pedido **fica à espera da aprovação** do responsável (RNG01). Só quem está no topo da hierarquia, sem responsável, recebe a chave logo.
+Se passar, o pedido fica **à espera do responsável** (RNG01). Se quem pede não tiver responsável, ou for técnico, fica logo **aprovado** e vai para o Suporte IT.
 
-Quando o pedido é aprovado, o sistema **volta a verificar as mesmas regras**, porque entretanto as coisas podem ter mudado (por exemplo, as chaves livres podem ter acabado). Se continuar tudo bem, entrega a chave livre de número mais baixo.
+Depois:
 
-Se uma regra falhar, ao pedir ou ao aprovar, não se entrega nada, mas **o pedido fica registado como recusado, com o motivo**. Assim, o administrador vê também as tentativas que não passaram. No CVDA isto não acontecia, e achámos que valia a pena.
-
-Sobre quem aprova:
-
-- **Aprova o responsável do colaborador.** O pedido de um responsável vai para o superior dele, como no CVDA. (RNG02)
-- **Ninguém decide os seus próprios pedidos**, nem os técnicos nem os administradores. (RNG02)
-- **Técnicos e administradores podem substituir o responsável** em qualquer pedido pendente. Não há um campo «ausente» nem prazos: se o responsável não estiver, quem está no suporte decide. É mais simples e cobre também os casos em que não há responsável.
+- **Aprova o responsável do colaborador**, ou um técnico ou administrador como substituto. O pedido de um responsável vai para o superior dele. (RNG01, RNG02)
+- **Ninguém trata dos seus próprios pedidos**: nem aprova, nem rejeita, nem entrega. O pedido de um técnico é entregue por outro técnico. (RNG02)
 - **Quem rejeita escolhe sempre um motivo de rejeição** (sem justificação suficiente, já existe alternativa, custo elevado, risco de segurança). O pedido fica fechado. (RNG03)
+- **Só se entrega uma chave ativa, dentro da validade e livre**, e isso só se verifica na entrega, pelo técnico. Sem chaves livres, o pedido é recusado com esse motivo. Quem pede e quem aprova nunca sabem quantas chaves há. (RNG05)
+- **Cada pedido recusado fica registado com o motivo**, para o administrador ver também as tentativas que não passaram.
 
-Há ainda regras fora do pedido de chave:
+Há ainda regras fora do pedido:
 
-- **Só entra quem tem email da empresa** (`@empresa.pt`) e está registado no sistema. Se a palavra-passe estiver errada, a mensagem não diz se o erro foi no email ou na palavra-passe, para não dar pistas a quem esteja a tentar adivinhar. (RNG07)
-- **Só o administrador revoga chaves**, e tem de escolher um motivo. A chave revogada fica livre outra vez. (RNG08)
-- **O histórico nunca se altera** (RNF03). Cada mudança num pedido (criado, aprovado, recusado, revogado) é uma linha nova na tabela, com quem a fez e quando. Nunca se apaga nem se edita uma linha. Para ter a certeza, a própria base de dados recusa qualquer tentativa de alterar ou apagar o histórico.
+- **Só entra quem tem email da empresa** (`@empresa.pt`) e está registado no sistema. Se a palavra-passe estiver errada, a mensagem não diz se o erro foi no email ou na palavra-passe. (RNG07)
+- **Só o administrador revoga chaves**, com um motivo de revogação. A chave revogada fica «Revogada» e nunca volta a ser entregue. (RNG08)
+- **O histórico nunca se altera** (RNF03). Cada passo de um pedido (pedido, aprovado, em execução, concluído, recusado, revogado) é uma linha nova, com quem a fez e quando. A própria base de dados recusa alterar ou apagar o histórico.
 
 ## Porque é que está construído assim
 
@@ -87,8 +83,8 @@ As ligações ao PostgreSQL ficam abertas num pequeno **pool** (entre 2 e 10) e 
 
 E se dois pedidos da última chave do Power BI forem aprovados no mesmo segundo? Se a Ana carregar duas vezes seguidas no mesmo pedido? Se o Rui e o técnico aprovarem o mesmo pedido ao mesmo tempo? Tratámos disto com cuidado. Ao pedir e ao aprovar, o sistema faz duas coisas, sempre por esta ordem:
 
-- **Tranca a linha do colaborador.** Tudo o que mexe nos pedidos da mesma pessoa espera pela vez. Não passa dois pedidos do mesmo programa, não passa o limite de 3 pedidos à espera, e um pedido nunca é decidido duas vezes.
-- **Tranca a linha do software.** A escolha da chave de um programa também é feita um de cada vez, e cada um já vê a chave que o anterior entregou. Duas pessoas nunca recebem a mesma chave.
+- **Tranca a linha do colaborador.** Tudo o que mexe nos pedidos da mesma pessoa espera pela vez: não passa dois pedidos do mesmo programa, não passa o limite de pedidos em curso, e nenhum passo (aprovar, assumir, entregar) se faz duas vezes.
+- **Tranca a linha do software.** Na entrega, a escolha da chave de um programa é feita um de cada vez, e cada um já vê a chave que o anterior entregou. Duas pessoas nunca recebem a mesma chave.
 
 O trancamento usa `FOR NO KEY UPDATE`, não o `FOR UPDATE` mais conhecido. O `FOR UPDATE` também bloqueava a verificação das chaves estrangeiras quando se grava um pedido, e isso provocou um *deadlock* nos testes. Começámos por trancar a própria chave com `SKIP LOCKED`, mas percebemos que, no modo normal do PostgreSQL, isso podia deixar escapar uma chave já entregue por outra transação. Os dois problemas estão contados em [testes.md](testes.md).
 
@@ -110,7 +106,7 @@ Quisemos que a aplicação se parecesse com aquilo de que trata: um armário de 
 Algumas escolhas:
 
 - **Pedir uma chave são dois passos numerados**: escolher o programa e dizer para que é. O botão diz exatamente o que vai acontecer («Pedir chave do Power BI Pro»).
-- **Os estados têm sempre texto**, além da cor (verde «Ativa», âmbar «À espera de aprovação», vermelho «Recusado» e «Revogada»), para quem não distingue cores.
+- **Os estados têm sempre texto**, além da cor (âmbar «À espera de aprovação», «Aprovado» e «Em execução»; verde «Ativa» e «Instalado»; vermelho «Recusado» e «Revogada»), para quem não distingue cores.
 - **O tipo de letra é o IBM Plex Sans**, e os códigos das chaves usam o IBM Plex Mono, para não se confundir um O com um 0. Os ficheiros das letras estão dentro da aplicação, porque o servidor só existe na rede privada.
 - **Funciona no telemóvel**: o menu passa para uma linha própria e as tabelas escondem as colunas menos importantes.
 - **Os campos têm etiquetas visíveis**, o foco do teclado vê-se sempre, e as mensagens de erro dizem o que fazer a seguir.
@@ -128,7 +124,7 @@ Algumas escolhas pequenas que parecem estranhas, e porque as fizemos:
 
 A base de dados arranca com uma empresa fictícia, pensada para a demonstração.
 
-**Pessoas** (todas com a palavra-passe `Demo1234!`):
+**Pessoas** (todas com a palavra-passe `Demo1234!`). Quem tem pessoas a cargo tem o perfil «Responsável».
 
 | Nome | Departamento | Perfil | Responsável (quem aprova) |
 |---|---|---|---|
@@ -136,9 +132,9 @@ A base de dados arranca com uma empresa fictícia, pensada para a demonstração
 | Bruno Lopes | Contabilidade | Colaborador | Rui Costa |
 | Carla Mendes | Marketing | Colaborador | Sara Nunes |
 | Diogo Ferreira | Marketing | Colaborador | Sara Nunes |
-| Rui Costa | Contabilidade | Colaborador (responsável da equipa) | Helena Reis |
-| Sara Nunes | Marketing | Colaborador (responsável da equipa) | Helena Reis |
-| Helena Reis | Direção | Colaborador (topo da hierarquia) | — |
+| Rui Costa | Contabilidade | Responsável | Helena Reis |
+| Sara Nunes | Marketing | Responsável | Helena Reis |
+| Helena Reis | Direção | Responsável (topo da hierarquia) | — |
 | Pedro Santos | Suporte IT | Técnico | Helena Reis |
 | Marta Pinto | Suporte IT | Administrador | Helena Reis |
 
@@ -146,7 +142,7 @@ Os emails seguem o padrão `nome.apelido@empresa.pt`.
 
 Há ainda quatro **contas de teste**, uma por papel, para experimentar sem estragar o guião: `responsavel@empresa.pt` (no topo, sem superior), e `colaborador@empresa.pt`, `tecnico@empresa.pt` e `admin@empresa.pt`, que respondem ao «Responsável Teste». Usam a mesma palavra-passe.
 
-Todo o software com licença precisa de aprovação. O histórico de novembro já mostra a hierarquia a funcionar: os pedidos da Ana e do Bruno foram aprovados pelo Rui, os da Carla e do Diogo pela Sara, e o pedido do próprio Rui pela Helena.
+O histórico de novembro já mostra o fluxo todo: os pedidos da Ana e do Bruno foram aprovados pelo Rui, os da Carla e do Diogo pela Sara, o do próprio Rui pela Helena, e o Pedro (técnico) entregou as chaves. O pedido da Carla do SAP GUI foi recusado na entrega, porque não havia chaves livres.
 
 **Software e chaves:**
 
@@ -154,8 +150,8 @@ Todo o software com licença precisa de aprovação. O histórico de novembro j�
 - **Adobe Acrobat Pro**: uma em uso (Ana), uma livre e uma expirada, que nunca é entregue.
 - **Power BI Pro**: 5 chaves, uma delas com a Ana (o pedido 1024, o exemplo que usámos em todo o CVDA).
 - **Visual Studio Professional**: uma em uso (Diogo) e três livres.
-- **PyCharm Professional**: duas livres. Uma esteve com a Carla e foi revogada pela Marta.
-- **Notepad++**: não precisa de chave.
+- **PyCharm Professional**: uma livre, e uma revogada à Carla pela Marta (nunca volta a ser entregue).
+- **Notepad++**: não precisa de chave: pede-se como instalação.
 - **AutoCAD**: indisponível para pedidos.
 
 ## O guião da demonstração
@@ -164,16 +160,14 @@ Todo o software com licença precisa de aprovação. O histórico de novembro j�
 
 1. A Ana entra. Tem 2 chaves ativas (Power BI e Acrobat).
 2. Pede o Visual Studio. O pedido fica **à espera da aprovação** do Rui.
-3. Volta a «Pedir chave»: o Visual Studio aparece **bloqueado** («Já pediu»), tal como o Power BI e o Acrobat («Já tem esta chave»).
+3. Em «Pedir chave», o Visual Studio aparece **bloqueado** («Já pediu»), tal como o Power BI («Já tem esta chave»).
 4. Tenta entrar com `ana@gmail.com` e é recusada: **tem de usar o email da empresa**.
-5. O Rui entra, abre «Aprovações» e **aprova** o Visual Studio. A Ana passa a ver o código.
-6. A Marta (administradora) entra, vê nos registos de atividade a aprovação do Rui, abre a **ficha da Ana** e **revoga** o Acrobat.
-7. A Ana pede o PyCharm. O Rui não está, por isso o Pedro (técnico) abre «Aprovações», liga «Todos os pendentes» e **aprova em substituição**. A Ana recebe o código.
-8. A Carla pede o SAP GUI e é recusada: **não há chaves disponíveis**.
-9. A Carla pede o Acrobat, o Power BI e o Visual Studio, que ficam à espera da Sara. Ao pedir o PyCharm, é recusada: **já tem 3 pedidos à espera**.
-10. A Helena, no topo da hierarquia, pede o Power BI e **recebe o código logo**, sem aprovação.
-
-No guião original, o passo da falta de chaves era do Bruno. Mas o Bruno já tem uma chave do SAP, e o sistema recusa-o antes por esse motivo («já tem uma chave deste software»). Trocámos para a Carla, que não tem nenhuma, para a demonstração mostrar mesmo a falta de chaves.
+5. O Rui **aprova**. O pedido segue para o Suporte IT; o Rui não vê chaves.
+6. O Pedro (técnico) abre «Entregas», **assume** o pedido e **entrega a chave**. A Ana passa a ver o código.
+7. A Marta (administradora) vê a entrega nos registos, abre a **ficha da Ana** e **revoga** o Acrobat. A chave fica «Revogada».
+8. A Carla pede o SAP GUI e a Sara aprova. O Pedro vê **«Sem chaves livres»** e, ao entregar, o pedido é recusado.
+9. A Carla faz 3 pedidos e, ao pedir o quarto, é recusada: **já tem 3 pedidos em curso**.
+10. A Helena, no topo da hierarquia, pede o Power BI e o pedido **vai logo para o Suporte IT**.
 
 ## O que fica para depois
 

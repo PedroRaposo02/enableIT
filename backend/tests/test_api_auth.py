@@ -128,7 +128,7 @@ def test_contas_de_teste_entram_e_tem_a_hierarquia_certa(bd_teste):
         assert entrar(cliente, f"{email}@empresa.pt").status_code == 200
         perfis[email] = cliente.get("/api/auth/eu").json()
     assert [perfis[e]["perfil"] for e in ["admin", "responsavel", "colaborador", "tecnico"]] == [
-        "Administrador", "Colaborador", "Colaborador", "Técnico",
+        "Administrador", "Responsável", "Colaborador", "Técnico",
     ]
     assert perfis["responsavel"]["e_responsavel"] is True
 

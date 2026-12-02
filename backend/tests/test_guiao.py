@@ -32,36 +32,37 @@ def test_guiao_de_demonstracao_completo(bd_teste):
     resposta = TestClient(app).post("/api/auth/login", json={"email": "ana@gmail.com", "palavra_passe": "Demo1234!"})
     assert resposta.json()["codigo_regra"] == "RNG07"
 
-    # 5. O Rui aprova o Visual Studio; a Ana passa a ter o código.
+    # 5. O Rui aprova; o pedido segue para os técnicos (o Rui não vê a chave).
     rui = sessao_de("rui.costa@empresa.pt")
-    assert rui.post(f"/api/aprovacoes/{pedido_vs['id_pedido']}/aprovar").status_code == 200
+    assert rui.post(f"/api/aprovacoes/{pedido_vs['id_pedido']}/aprovar").json()["estado"] == "Aprovado"
+
+    # 6. O Pedro (técnico) assume o pedido e entrega a chave; a Ana passa a ter o código.
+    pedro = sessao_de("pedro.santos@empresa.pt")
+    assert [p["id_pedido"] for p in pedro.get("/api/entregas").json()] == [pedido_vs["id_pedido"]]
+    assert pedro.post(f"/api/entregas/{pedido_vs['id_pedido']}/assumir").json()["estado"] == "Em execução"
+    assert pedro.post(f"/api/entregas/{pedido_vs['id_pedido']}/entregar").json()["estado"] == "Concluído"
     assert "Visual Studio Professional" in chaves_ativas(ana)
 
-    # 6. A Marta vê nos registos a aprovação do Rui, abre a ficha da Ana e revoga o Acrobat.
+    # 7. A Marta vê nos registos a entrega, abre a ficha da Ana e revoga o Acrobat (fica «Revogada»).
     marta = sessao_de("marta.pinto@empresa.pt")
-    aprovacoes = marta.get("/api/admin/registos?id_utilizador=U001&estado=Concluído").json()["registos"]
-    assert (aprovacoes[0]["software"], aprovacoes[0]["autor"]) == ("Visual Studio Professional", "Rui Costa")
-    ficha = marta.get("/api/admin/utilizadores/U001").json()
-    acrobat = next(p for p in ficha["pedidos"] if p["software"] == "Adobe Acrobat Pro")
-    assert marta.post(f"/api/admin/pedidos/{acrobat['id_pedido']}/revogar", json={"id_motivo_recusa": "M11"}).status_code == 200
+    concluidos = marta.get("/api/admin/registos?id_utilizador=U001&estado=Concluído").json()["registos"]
+    assert (concluidos[0]["software"], concluidos[0]["autor"]) == ("Visual Studio Professional", "Pedro Santos")
+    assert marta.post("/api/admin/pedidos/1027/revogar", json={"id_motivo_recusa": "M11"}).status_code == 200
     assert chaves_ativas(ana) == ["Power BI Pro", "Visual Studio Professional"]
+    chaves = {l["id_licenca"]: l for l in marta.get("/api/admin/licencas").json()}
+    assert chaves["L0020"]["estado"] == "Revogada"
 
-    # 7. A Ana pede o PyCharm; o Pedro (técnico) aprova em substituição do Rui.
-    pedido_pycharm = pedir(ana, "SW005").json()
-    pedro = sessao_de("pedro.santos@empresa.pt")
-    pendentes = pedro.get("/api/aprovacoes?todos=true").json()
-    assert [p["id_pedido"] for p in pendentes] == [pedido_pycharm["id_pedido"]]
-    assert pedro.post(f"/api/aprovacoes/{pedido_pycharm['id_pedido']}/aprovar").status_code == 200
-    assert "PyCharm Professional" in chaves_ativas(ana)
-
-    # 8. A Carla pede o SAP GUI e não há chaves.
+    # 8. A Carla pede o SAP GUI; a Sara aprova; o técnico assume e não há chaves: fica recusado.
     carla = sessao_de("carla.mendes@empresa.pt")
-    assert pedir(carla, "SW001").json()["codigo_regra"] == "RNG05"
+    pedido_sap = pedir(carla, "SW001").json()["id_pedido"]
+    sessao_de("sara.nunes@empresa.pt").post(f"/api/aprovacoes/{pedido_sap}/aprovar")
+    pedro.post(f"/api/entregas/{pedido_sap}/assumir")
+    assert pedro.post(f"/api/entregas/{pedido_sap}/entregar").json()["codigo_regra"] == "RNG05"
 
-    # 9. A Carla faz 3 pedidos, que ficam à espera; o 4.º é recusado pelo limite.
+    # 9. A Carla faz 3 pedidos, que ficam em curso; o 4.º é recusado pelo limite.
     for id_software in ["SW002", "SW003", "SW004"]:
         assert pedir(carla, id_software).json()["estado"] == "Pendente de aprovação"
     assert pedir(carla, "SW005").json()["codigo_regra"] == "RNG06"
 
-    # 10. A Helena (topo) pede o Power BI e recebe o código logo.
-    assert pedir(sessao_de("helena.reis@empresa.pt"), "SW003").json()["codigo"] is not None
+    # 10. A Helena (topo) pede o Power BI: vai logo para os técnicos.
+    assert pedir(sessao_de("helena.reis@empresa.pt"), "SW003").json()["estado"] == "Aprovado"

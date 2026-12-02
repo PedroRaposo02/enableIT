@@ -6,7 +6,8 @@ Modelo em estrela que desenhámos na PL04 (CVDA), com poucos acrescentos para o 
 
 - **`fact_pedido`: 1 linha = 1 alteração de um pedido.** Sempre que um pedido é criado ou muda, entra uma linha nova. O `id_pedido` repete-se em todas as linhas do mesmo pedido. Nunca se faz `UPDATE` nem `DELETE` nesta tabela (RNF03).
 - **Estado atual** de um pedido = a sua linha mais recente (maior `timestamp`; em empate, maior `id_registo`). É o que mostra a vista `v_pedido_atual`.
-- **Licença em uso** = a linha mais recente de algum pedido tem essa licença e o estado `Concluído`. Não se guarda: calcula-se.
+- **Licença em uso** = a linha mais recente de algum pedido tem essa licença e o estado `Concluído`. Não se guarda: calcula-se. Uma licença revogada fica com o estado `Revogada` na `dim_licenca` (é uma dimensão, por isso aqui pode atualizar-se) e nunca volta a ser entregue.
+- **O fluxo de um pedido**: `Pendente de aprovação` → `Aprovado` → `Em execução` → `Concluído` (ou `Rejeitado` em qualquer passo, e `Revogado` depois de concluído). Cada passo é uma linha nova.
 - A `dim_utilizador` liga-se à tabela de factos quatro vezes: colaborador, responsável, técnico e autor.
 
 ## Diagrama
@@ -20,7 +21,7 @@ erDiagram
         varchar nome
         varchar email UK "email da empresa, em minúsculas"
         varchar departamento
-        varchar perfil "Colaborador, Técnico ou Administrador"
+        varchar perfil "Colaborador, Responsável, Técnico ou Administrador"
         varchar id_responsavel FK "responsável atual; vazio no topo"
         varchar palavra_passe_hash "★ hash bcrypt"
     }
@@ -40,7 +41,7 @@ erDiagram
         varchar id_licenca PK "ex.: L0042"
         varchar id_software FK
         varchar codigo UK "a chave"
-        varchar estado "Ativa ou Expirada"
+        varchar estado "Ativa, Expirada ou Revogada"
         date data_fim_validade
     }
 
@@ -65,9 +66,9 @@ erDiagram
         date data FK "★ parte da data do timestamp"
         varchar id_colaborador FK "dono do pedido"
         varchar id_responsavel FK
-        varchar id_tecnico FK
+        varchar id_tecnico FK "técnico que assumiu e entregou"
         varchar id_software FK
-        varchar id_licenca FK "chave entregue; vazio se recusado ou revogado"
+        varchar id_licenca FK "chave entregue (fica na linha da revogação)"
         varchar id_motivo_recusa FK
         varchar id_autor FK "★ quem fez esta alteração (quem pede, aprova ou revoga)"
         varchar tipo "Instalação ou Ativação"
@@ -104,7 +105,10 @@ erDiagram
 | Estado na `fact_pedido` | Rótulo |
 |---|---|
 | `Pendente de aprovação` | À espera de aprovação |
+| `Aprovado` | Aprovado (à espera do Suporte IT) |
+| `Em execução` | Em execução |
 | `Concluído` com licença | Ativa |
+| `Concluído` sem licença (instalação) | Instalado |
 | `Revogado` | Revogada |
 | `Rejeitado` | Recusado |
 

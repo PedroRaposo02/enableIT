@@ -6,7 +6,7 @@ export type Utilizador = {
   id_utilizador: string
   nome: string
   email: string
-  perfil: 'Colaborador' | 'Técnico' | 'Administrador'
+  perfil: 'Colaborador' | 'Responsável' | 'Técnico' | 'Administrador'
   e_responsavel: boolean // tem pessoas a seu cargo (vê «Aprovações»)
 }
 
@@ -19,12 +19,26 @@ export type Software = {
   em_aberto: 'tem' | 'pedido' | null // RNG04: já tem a chave, ou já a pediu e está à espera
 }
 
-/** Resposta de «Pedir chave»: fica à espera de aprovação, ou traz logo o código (topo da hierarquia). */
+/** Resposta de «Pedir chave»: fica à espera do responsável (aprovador), ou vai logo para o Suporte IT. */
 export type RespostaPedido = {
   id_pedido: number
   estado: string
-  codigo: string | null
   aprovador: string | null
+}
+
+/** Um pedido no ecrã «Entregas» dos técnicos. */
+export type Entrega = {
+  id_pedido: number
+  estado: 'Aprovado' | 'Em execução'
+  tipo: 'Ativação' | 'Instalação'
+  desde: string
+  id_tecnico: string | null
+  tecnico: string | null
+  colaborador: string
+  software: string
+  requer_licenca: boolean
+  justificacao: string
+  chaves_livres: number
 }
 
 export type PedidoPendente = {
@@ -41,6 +55,7 @@ export type Motivo = { id_motivo_recusa: string; motivo: string; categoria: stri
 export type MeuPedido = {
   id_pedido: number
   software: string
+  tipo: 'Ativação' | 'Instalação'
   codigo: string | null
   estado: string
   data_pedido: string
@@ -188,6 +203,7 @@ export type SoftwareAdmin = {
   livres: number
   em_uso: number
   expiradas: number
+  revogadas: number
 }
 
 export type Licenca = {
@@ -262,6 +278,31 @@ export function listarRegistos(filtros: FiltrosRegistos, pagina: number) {
 /** UC11: revoga a chave do pedido, com um motivo de revogação. */
 export function revogarChave(idPedido: number, idMotivo: string, comentario: string) {
   return pedido<{ id_pedido: number; estado: string }>(`/admin/pedidos/${idPedido}/revogar`, {
+    method: 'POST',
+    body: JSON.stringify({ id_motivo_recusa: idMotivo, comentario: comentario.trim() || null }),
+  })
+}
+
+// --- Entregas (técnicos e administradores) ---
+
+/** Pedidos aprovados (por assumir) e em execução. */
+export function listarEntregas() {
+  return pedido<Entrega[]>('/entregas')
+}
+
+/** O técnico assume um pedido aprovado (passa a «Em execução»). */
+export function assumirPedido(idPedido: number) {
+  return pedido<{ id_pedido: number; estado: string }>(`/entregas/${idPedido}/assumir`, { method: 'POST' })
+}
+
+/** O técnico entrega a chave (escolhida automaticamente) ou marca o programa como instalado. */
+export function entregarPedido(idPedido: number) {
+  return pedido<{ id_pedido: number; estado: string }>(`/entregas/${idPedido}/entregar`, { method: 'POST' })
+}
+
+/** O técnico rejeita um pedido aprovado ou em execução, com um motivo de rejeição. */
+export function rejeitarNaEntrega(idPedido: number, idMotivo: string, comentario: string) {
+  return pedido<{ id_pedido: number; estado: string }>(`/entregas/${idPedido}/rejeitar`, {
     method: 'POST',
     body: JSON.stringify({ id_motivo_recusa: idMotivo, comentario: comentario.trim() || null }),
   })

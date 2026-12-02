@@ -4,8 +4,11 @@
 const TIPOS: Record<string, string> = {
   Ativa: 'ok',
   Concluído: 'ok',
+  Instalado: 'ok',
   'À espera de aprovação': 'espera',
   'Pendente de aprovação': 'espera',
+  Aprovado: 'espera',
+  'Em execução': 'espera',
   Recusado: 'fechado',
   Rejeitado: 'fechado',
   Revogada: 'fechado',

@@ -26,10 +26,10 @@ FROM generate_series(date '2025-01-01', date '2030-12-31', interval '1 day') AS 
 -- A ordem conta: o responsável tem de existir antes dos colaboradores que dependem dele.
 INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id_responsavel, palavra_passe_hash) VALUES
     -- Topo da hierarquia: aprovadora designada, sem responsável.
-    ('U020', 'Helena Reis',    'helena.reis@empresa.pt',    'Direção',       'Colaborador',   NULL,   crypt('Demo1234!', gen_salt('bf'))),
+    ('U020', 'Helena Reis',    'helena.reis@empresa.pt',    'Direção',       'Responsável',   NULL,   crypt('Demo1234!', gen_salt('bf'))),
     -- Responsáveis das equipas.
-    ('U010', 'Rui Costa',      'rui.costa@empresa.pt',      'Contabilidade', 'Colaborador',   'U020', crypt('Demo1234!', gen_salt('bf'))),
-    ('U011', 'Sara Nunes',     'sara.nunes@empresa.pt',     'Marketing',     'Colaborador',   'U020', crypt('Demo1234!', gen_salt('bf'))),
+    ('U010', 'Rui Costa',      'rui.costa@empresa.pt',      'Contabilidade', 'Responsável',   'U020', crypt('Demo1234!', gen_salt('bf'))),
+    ('U011', 'Sara Nunes',     'sara.nunes@empresa.pt',     'Marketing',     'Responsável',   'U020', crypt('Demo1234!', gen_salt('bf'))),
     -- Suporte IT.
     ('U030', 'Pedro Santos',   'pedro.santos@empresa.pt',   'Suporte IT',    'Técnico',       'U020', crypt('Demo1234!', gen_salt('bf'))),
     ('U040', 'Marta Pinto',    'marta.pinto@empresa.pt',    'Suporte IT',    'Administrador', 'U020', crypt('Demo1234!', gen_salt('bf'))),
@@ -42,7 +42,7 @@ INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id
 -- Contas de teste, uma por papel, para experimentar a aplicação sem mexer nas pessoas do guião.
 -- O «Responsável Teste» está no topo (sem superior); os outros três respondem a ele.
 INSERT INTO dim_utilizador (id_utilizador, nome, email, departamento, perfil, id_responsavel, palavra_passe_hash) VALUES
-    ('U102', 'Responsável Teste', 'responsavel@empresa.pt', 'Testes', 'Colaborador',   NULL,   crypt('Demo1234!', gen_salt('bf'))),
+    ('U102', 'Responsável Teste', 'responsavel@empresa.pt', 'Testes', 'Responsável',   NULL,   crypt('Demo1234!', gen_salt('bf'))),
     ('U101', 'Admin Teste',       'admin@empresa.pt',       'Testes', 'Administrador', 'U102', crypt('Demo1234!', gen_salt('bf'))),
     ('U103', 'Colaborador Teste', 'colaborador@empresa.pt', 'Testes', 'Colaborador',   'U102', crypt('Demo1234!', gen_salt('bf'))),
     ('U104', 'Técnico Teste',     'tecnico@empresa.pt',     'Testes', 'Técnico',       'U102', crypt('Demo1234!', gen_salt('bf')));
@@ -84,8 +84,8 @@ INSERT INTO dim_licenca (id_licenca, id_software, codigo, estado, data_fim_valid
     ('L0042', 'SW003', 'MGWTE-UWLSS-EA4S4-ADGRB', 'Ativa',    '2027-12-31'),
     ('L0043', 'SW003', 'VHGYW-7C3WP-75HZS-2UYD5', 'Ativa',    '2027-12-31'),
     ('L0044', 'SW003', 'BUXUH-V4WBX-NDHLH-HCJYV', 'Ativa',    '2027-12-31'),
-    -- PyCharm: L0050 livre (foi revogada à Carla) e L0051 livre.
-    ('L0050', 'SW005', 'B5JY4-22R4Q-JMB3S-KQBBT', 'Ativa',    '2027-12-31'),
+    -- PyCharm: L0050 revogada à Carla (nunca volta a ser entregue) e L0051 livre.
+    ('L0050', 'SW005', 'B5JY4-22R4Q-JMB3S-KQBBT', 'Revogada', '2027-12-31'),
     ('L0051', 'SW005', '84SWJ-FMCSX-WDAR8-DQK3Z', 'Ativa',    '2027-12-31');
 
 -- ============================================================
@@ -111,46 +111,49 @@ INSERT INTO dim_motivo_recusa (id_motivo_recusa, motivo, categoria) VALUES
 -- ============================================================
 -- fact_pedido: histórico inicial (novembro de 2026)
 -- ============================================================
--- Cada pedido aprovado tem duas linhas:
---   1) «Pendente de aprovação»: o autor é o colaborador e o comentário é a justificação;
---   2) «Concluído»: o autor é o aprovador (o responsável) e a chave fica entregue.
+-- Cada pedido entregue passa por quatro linhas:
+--   1) «Pendente de aprovação»: o colaborador pede (o comentário é a justificação);
+--   2) «Aprovado»: o responsável aprova;
+--   3) «Em execução»: um técnico assume o pedido (id_tecnico);
+--   4) «Concluído»: o técnico entrega a chave (id_licenca).
 -- O id_responsavel é o responsável do colaborador na altura do pedido.
 INSERT INTO fact_pedido
-    (id_pedido, timestamp, data, id_colaborador, id_responsavel, id_software, id_licenca,
+    (id_pedido, timestamp, data, id_colaborador, id_responsavel, id_tecnico, id_software, id_licenca,
      id_motivo_recusa, id_autor, tipo, comentario, estado)
 VALUES
-    -- 1024: Ana pede o Power BI; o Rui aprova.
-    (1024, '2026-11-03 09:15:00+00', '2026-11-03', 'U001', 'U010', 'SW003', NULL,    NULL,  'U001', 'Ativação',
-     'Relatórios mensais de contabilidade.', 'Pendente de aprovação'),
-    (1024, '2026-11-03 11:40:00+00', '2026-11-03', 'U001', 'U010', 'SW003', 'L0042', NULL,  'U010', 'Ativação',
-     NULL, 'Concluído'),
-    -- 1025: o Rui (responsável) pede o SAP GUI; vai para a superior dele, a Helena (RNG02).
-    (1025, '2026-11-04 10:02:00+00', '2026-11-04', 'U010', 'U020', 'SW001', NULL,    NULL,  'U010', 'Ativação',
-     'Fecho de contas no SAP.', 'Pendente de aprovação'),
-    (1025, '2026-11-04 15:20:00+00', '2026-11-04', 'U010', 'U020', 'SW001', 'L0010', NULL,  'U020', 'Ativação',
-     NULL, 'Concluído'),
-    -- 1026: Bruno pede o SAP GUI; o Rui aprova.
-    (1026, '2026-11-05 14:30:00+00', '2026-11-05', 'U002', 'U010', 'SW001', NULL,    NULL,  'U002', 'Ativação',
-     'Lançamentos contabilísticos.', 'Pendente de aprovação'),
-    (1026, '2026-11-06 09:05:00+00', '2026-11-06', 'U002', 'U010', 'SW001', 'L0011', NULL,  'U010', 'Ativação',
-     NULL, 'Concluído'),
-    -- 1027: Ana pede o Acrobat; o Rui aprova.
-    (1027, '2026-11-06 11:45:00+00', '2026-11-06', 'U001', 'U010', 'SW002', NULL,    NULL,  'U001', 'Ativação',
-     'Assinar e editar faturas em PDF.', 'Pendente de aprovação'),
-    (1027, '2026-11-06 16:10:00+00', '2026-11-06', 'U001', 'U010', 'SW002', 'L0020', NULL,  'U010', 'Ativação',
-     NULL, 'Concluído'),
-    -- 1028: Diogo pede o Visual Studio; a Sara aprova.
-    (1028, '2026-11-10 09:20:00+00', '2026-11-10', 'U004', 'U011', 'SW004', NULL,    NULL,  'U004', 'Ativação',
-     'Manutenção da ferramenta interna de campanhas.', 'Pendente de aprovação'),
-    (1028, '2026-11-10 10:00:00+00', '2026-11-10', 'U004', 'U011', 'SW004', 'L0030', NULL,  'U011', 'Ativação',
-     NULL, 'Concluído'),
-    -- 1029: Carla pede o PyCharm; a Sara aprova; mais tarde a Marta (administradora) revoga (M11).
-    (1029, '2026-11-12 16:05:00+00', '2026-11-12', 'U003', 'U011', 'SW005', NULL,    NULL,  'U003', 'Ativação',
-     'Scripts de análise de dados de campanhas.', 'Pendente de aprovação'),
-    (1029, '2026-11-13 08:50:00+00', '2026-11-13', 'U003', 'U011', 'SW005', 'L0050', NULL,  'U011', 'Ativação',
-     NULL, 'Concluído'),
-    (1029, '2026-11-20 10:00:00+00', '2026-11-20', 'U003', 'U011', 'SW005', NULL,    'M11', 'U040', 'Ativação',
-     'Projeto de análise terminado.', 'Revogado'),
-    -- 1030: recusa automática ao pedir (RNG05): as duas chaves do SAP GUI estavam em uso.
-    (1030, '2026-11-24 15:10:00+00', '2026-11-24', 'U003', 'U011', 'SW001', NULL,    'M03', 'U003', 'Ativação',
-     'Consultar dados de clientes no SAP.', 'Rejeitado');
+    -- 1024: Ana pede o Power BI; o Rui aprova; o Pedro (técnico) entrega a L0042.
+    (1024, '2026-11-03 09:15:00+00', '2026-11-03', 'U001', 'U010', NULL,   'SW003', NULL,    NULL, 'U001', 'Ativação', 'Relatórios mensais de contabilidade.', 'Pendente de aprovação'),
+    (1024, '2026-11-03 11:40:00+00', '2026-11-03', 'U001', 'U010', NULL,   'SW003', NULL,    NULL, 'U010', 'Ativação', NULL, 'Aprovado'),
+    (1024, '2026-11-03 14:05:00+00', '2026-11-03', 'U001', 'U010', 'U030', 'SW003', NULL,    NULL, 'U030', 'Ativação', NULL, 'Em execução'),
+    (1024, '2026-11-03 14:20:00+00', '2026-11-03', 'U001', 'U010', 'U030', 'SW003', 'L0042', NULL, 'U030', 'Ativação', NULL, 'Concluído'),
+    -- 1025: o Rui (responsável) pede o SAP GUI; aprova a superior dele, a Helena (RNG02).
+    (1025, '2026-11-04 10:02:00+00', '2026-11-04', 'U010', 'U020', NULL,   'SW001', NULL,    NULL, 'U010', 'Ativação', 'Fecho de contas no SAP.', 'Pendente de aprovação'),
+    (1025, '2026-11-04 15:20:00+00', '2026-11-04', 'U010', 'U020', NULL,   'SW001', NULL,    NULL, 'U020', 'Ativação', NULL, 'Aprovado'),
+    (1025, '2026-11-05 09:00:00+00', '2026-11-05', 'U010', 'U020', 'U030', 'SW001', NULL,    NULL, 'U030', 'Ativação', NULL, 'Em execução'),
+    (1025, '2026-11-05 09:10:00+00', '2026-11-05', 'U010', 'U020', 'U030', 'SW001', 'L0010', NULL, 'U030', 'Ativação', NULL, 'Concluído'),
+    -- 1026: Bruno pede o SAP GUI; o Rui aprova; o Pedro entrega a L0011.
+    (1026, '2026-11-05 14:30:00+00', '2026-11-05', 'U002', 'U010', NULL,   'SW001', NULL,    NULL, 'U002', 'Ativação', 'Lançamentos contabilísticos.', 'Pendente de aprovação'),
+    (1026, '2026-11-06 09:05:00+00', '2026-11-06', 'U002', 'U010', NULL,   'SW001', NULL,    NULL, 'U010', 'Ativação', NULL, 'Aprovado'),
+    (1026, '2026-11-06 10:30:00+00', '2026-11-06', 'U002', 'U010', 'U030', 'SW001', NULL,    NULL, 'U030', 'Ativação', NULL, 'Em execução'),
+    (1026, '2026-11-06 10:45:00+00', '2026-11-06', 'U002', 'U010', 'U030', 'SW001', 'L0011', NULL, 'U030', 'Ativação', NULL, 'Concluído'),
+    -- 1027: Ana pede o Acrobat; o Rui aprova; o Pedro entrega a L0020.
+    (1027, '2026-11-06 11:45:00+00', '2026-11-06', 'U001', 'U010', NULL,   'SW002', NULL,    NULL, 'U001', 'Ativação', 'Assinar e editar faturas em PDF.', 'Pendente de aprovação'),
+    (1027, '2026-11-06 16:10:00+00', '2026-11-06', 'U001', 'U010', NULL,   'SW002', NULL,    NULL, 'U010', 'Ativação', NULL, 'Aprovado'),
+    (1027, '2026-11-07 09:30:00+00', '2026-11-07', 'U001', 'U010', 'U030', 'SW002', NULL,    NULL, 'U030', 'Ativação', NULL, 'Em execução'),
+    (1027, '2026-11-07 09:40:00+00', '2026-11-07', 'U001', 'U010', 'U030', 'SW002', 'L0020', NULL, 'U030', 'Ativação', NULL, 'Concluído'),
+    -- 1028: Diogo pede o Visual Studio; a Sara aprova; o Pedro entrega a L0030.
+    (1028, '2026-11-10 09:20:00+00', '2026-11-10', 'U004', 'U011', NULL,   'SW004', NULL,    NULL, 'U004', 'Ativação', 'Manutenção da ferramenta interna de campanhas.', 'Pendente de aprovação'),
+    (1028, '2026-11-10 10:00:00+00', '2026-11-10', 'U004', 'U011', NULL,   'SW004', NULL,    NULL, 'U011', 'Ativação', NULL, 'Aprovado'),
+    (1028, '2026-11-10 11:15:00+00', '2026-11-10', 'U004', 'U011', 'U030', 'SW004', NULL,    NULL, 'U030', 'Ativação', NULL, 'Em execução'),
+    (1028, '2026-11-10 11:30:00+00', '2026-11-10', 'U004', 'U011', 'U030', 'SW004', 'L0030', NULL, 'U030', 'Ativação', NULL, 'Concluído'),
+    -- 1029: Carla pede o PyCharm; a Sara aprova; o Pedro entrega a L0050; a Marta revoga (M11) e a L0050 fica revogada.
+    (1029, '2026-11-12 16:05:00+00', '2026-11-12', 'U003', 'U011', NULL,   'SW005', NULL,    NULL,  'U003', 'Ativação', 'Scripts de análise de dados de campanhas.', 'Pendente de aprovação'),
+    (1029, '2026-11-13 08:50:00+00', '2026-11-13', 'U003', 'U011', NULL,   'SW005', NULL,    NULL,  'U011', 'Ativação', NULL, 'Aprovado'),
+    (1029, '2026-11-13 10:00:00+00', '2026-11-13', 'U003', 'U011', 'U030', 'SW005', NULL,    NULL,  'U030', 'Ativação', NULL, 'Em execução'),
+    (1029, '2026-11-13 10:10:00+00', '2026-11-13', 'U003', 'U011', 'U030', 'SW005', 'L0050', NULL,  'U030', 'Ativação', NULL, 'Concluído'),
+    (1029, '2026-11-20 10:00:00+00', '2026-11-20', 'U003', 'U011', 'U030', 'SW005', 'L0050', 'M11', 'U040', 'Ativação', 'Projeto de análise terminado.', 'Revogado'),
+    -- 1030: Carla pede o SAP GUI; a Sara aprova; o Pedro assume, mas não há chaves livres (RNG05, M03).
+    (1030, '2026-11-24 15:10:00+00', '2026-11-24', 'U003', 'U011', NULL,   'SW001', NULL,    NULL,  'U003', 'Ativação', 'Consultar dados de clientes no SAP.', 'Pendente de aprovação'),
+    (1030, '2026-11-24 17:00:00+00', '2026-11-24', 'U003', 'U011', NULL,   'SW001', NULL,    NULL,  'U011', 'Ativação', NULL, 'Aprovado'),
+    (1030, '2026-11-25 09:00:00+00', '2026-11-25', 'U003', 'U011', 'U030', 'SW001', NULL,    NULL,  'U030', 'Ativação', NULL, 'Em execução'),
+    (1030, '2026-11-25 09:05:00+00', '2026-11-25', 'U003', 'U011', 'U030', 'SW001', NULL,    'M03', 'U030', 'Ativação', NULL, 'Rejeitado');

@@ -76,7 +76,7 @@ async function pedirChave(page: Page, software: string, justificacao: string) {
   await page.getByRole('radio', { name: new RegExp(software) }).check()
   await pausa(page, 500)
   await escrever(page, 'Justificação', justificacao)
-  await page.getByRole('button', { name: `Pedir chave do ${software}` }).click()
+  await page.getByRole('button', { name: `Pedir ${software}` }).click()
 }
 
 /** Abre o histórico de um pedido em «As minhas chaves» e desce até ele (estado: para escolher entre pedidos do mesmo programa). */
@@ -107,6 +107,21 @@ async function gravar(browser: Browser, baseURL: string | undefined, nome: strin
   }
 }
 
+/** No ecrã «Entregas», o técnico assume o pedido do colaborador e carrega no botão de entregar. */
+async function assumirEEntregar(page: Page, colaborador: string, botao = 'Entregar chave') {
+  await page.getByRole('link', { name: 'Entregas' }).click()
+  await legenda(page, 'Em «Entregas», o técnico vê os pedidos aprovados e as chaves livres.')
+  await page.getByRole('listitem', { name: `Pedido de ${colaborador}` }).getByRole('button', { name: 'Assumir' }).click()
+  await legenda(page, 'Assume o pedido: passa a «Em execução», em nome dele.')
+  await page.getByRole('listitem', { name: `Pedido de ${colaborador}` }).getByRole('button', { name: botao }).click()
+}
+
+async function aprovarComo(page: Page, colaborador: string) {
+  await page.getByRole('link', { name: 'Aprovações' }).click()
+  await page.getByRole('listitem', { name: new RegExp(colaborador) }).getByRole('button', { name: 'Aprovar' }).click()
+  await expect(page.getByRole('status')).toContainText('aprovado')
+}
+
 test('01 entrar com o email da empresa', async ({ browser, baseURL }) => {
   await gravar(browser, baseURL, '01-entrar', async (page) => {
     await page.goto('/')
@@ -134,13 +149,10 @@ test('01 entrar com o email da empresa', async ({ browser, baseURL }) => {
 test('02 pedir uma chave', async ({ browser, baseURL }) => {
   await gravar(browser, baseURL, '02-pedir-chave', async (page) => {
     await entrar(page, 'ana.silva@empresa.pt', 'A Ana precisa do Visual Studio.')
-    await legenda(page, 'Pedir uma chave são dois passos: o programa e para que é.')
+    await legenda(page, 'Pedir são dois passos: o programa e para que é. Não se vê nada sobre chaves livres.')
     await pedirChave(page, 'Visual Studio Professional', 'Desenvolver macros para a contabilidade.')
     await expect(page.getByRole('status')).toContainText('Rui Costa')
     await legenda(page, 'O pedido fica à espera da aprovação do Rui, o responsável dela (RNG01).')
-    await page.getByRole('link', { name: 'As minhas chaves' }).click()
-    await page.getByRole('heading', { name: 'Os meus pedidos' }).scrollIntoViewIfNeeded()
-    await legenda(page, 'Em «Os meus pedidos», aparece «À espera de aprovação».')
   })
 })
 
@@ -149,19 +161,26 @@ test('03 nao pede o que ja pediu ou ja tem', async ({ browser, baseURL }) => {
     await entrar(page, 'ana.silva@empresa.pt', 'Cada pessoa só pode ter um pedido de cada programa (RNG04).')
     await page.getByRole('link', { name: 'Pedir chave' }).click()
     await legenda(page, 'O Visual Studio já está pedido e o Power BI e o Acrobat ela já tem.')
-    await page.getByText('Já pediu: à espera de aprovação').hover()
     await legenda(page, 'Por isso aparecem bloqueados, com a razão: não dá para pedir outra vez.')
   })
 })
 
-test('04 aprovar um pedido', async ({ browser, baseURL }) => {
+test('04 o responsavel aprova', async ({ browser, baseURL }) => {
   await gravar(browser, baseURL, '04-aprovar', async (page) => {
     await entrar(page, 'rui.costa@empresa.pt', 'O Rui é o responsável da equipa da Ana.')
     await page.getByRole('link', { name: 'Aprovações' }).click()
-    await legenda(page, 'Em «Aprovações» vê o pedido e a justificação da Ana.')
-    await page.getByRole('listitem', { name: /Ana Silva/ }).getByRole('button', { name: 'Aprovar' }).click()
-    await expect(page.getByRole('status')).toContainText('aprovado')
-    await legenda(page, 'Ao aprovar, a chave é entregue logo.')
+    await legenda(page, 'Em «Aprovações» vê o pedido e a justificação da Ana. Não vê chaves.')
+    await aprovarComo(page, 'Ana Silva')
+    await legenda(page, 'Ao aprovar, o pedido segue para o Suporte IT.')
+  })
+})
+
+test('05 o tecnico entrega a chave', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '05-entregar', async (page) => {
+    await entrar(page, 'pedro.santos@empresa.pt', 'O Pedro é técnico do Suporte IT.')
+    await assumirEEntregar(page, 'Ana Silva')
+    await expect(page.getByRole('status')).toContainText('entregue')
+    await legenda(page, 'Entrega: o sistema dá a chave livre com o número mais baixo (RNG05).')
     await sair(page)
     await entrar(page, 'ana.silva@empresa.pt', 'A Ana entra outra vez.')
     const etiqueta = page.getByRole('article', { name: 'Visual Studio Professional' })
@@ -173,8 +192,8 @@ test('04 aprovar um pedido', async ({ browser, baseURL }) => {
   })
 })
 
-test('05 rejeitar um pedido', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '05-rejeitar', async (page) => {
+test('06 rejeitar um pedido', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '06-rejeitar', async (page) => {
     await entrar(page, 'bruno.lopes@empresa.pt', 'O Bruno pede o Power BI.')
     await pedirChave(page, 'Power BI Pro', 'Ver os relatórios.')
     await expect(page.getByRole('status')).toContainText('Rui Costa')
@@ -194,22 +213,20 @@ test('05 rejeitar um pedido', async ({ browser, baseURL }) => {
   })
 })
 
-test('06 historico de um pedido', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '06-historico', async (page) => {
+test('07 historico de um pedido', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '07-historico', async (page) => {
     await entrar(page, 'ana.silva@empresa.pt', 'Cada pedido guarda todas as alterações (RNF03).')
-    await abrirHistorico(page, 'Power BI Pro', 'Ativa')
-    await legenda(page, 'O pedido do Power BI: pedido pela Ana e aprovado pelo Rui.')
     await abrirHistorico(page, 'Visual Studio Professional', 'Ativa')
-    await legenda(page, 'O do Visual Studio: o pedido de hoje e a aprovação, com a hora de cada um.')
+    await legenda(page, 'O Visual Studio: pedido pela Ana, aprovado pelo Rui, assumido e entregue pelo Pedro.')
   })
 })
 
-test('07 administracao: utilizadores, software e chaves', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '07-administracao', async (page) => {
+test('08 administracao: utilizadores, software e chaves', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '08-administracao', async (page) => {
     await entrar(page, 'marta.pinto@empresa.pt', 'A Marta é administradora: entra logo na Administração.')
-    await legenda(page, 'Utilizadores: o responsável de cada um e as chaves ativas.')
+    await legenda(page, 'Utilizadores: o perfil, o responsável de cada um e as chaves ativas.')
     await page.getByRole('link', { name: 'Software' }).click()
-    await legenda(page, 'Software: quantas chaves há, livres, em uso e expiradas.')
+    await legenda(page, 'Software: quantas chaves há, livres, em uso, expiradas e revogadas.')
     await page.getByRole('link', { name: 'Chaves', exact: true }).click()
     await legenda(page, 'Chaves: cada código e quem o está a usar.')
     await page.mouse.wheel(0, 500)
@@ -217,8 +234,8 @@ test('07 administracao: utilizadores, software e chaves', async ({ browser, base
   })
 })
 
-test('08 registos de atividade', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '08-registos', async (page) => {
+test('09 registos de atividade', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '09-registos', async (page) => {
     await entrar(page, 'marta.pinto@empresa.pt', 'Os registos de atividade mostram tudo o que aconteceu.')
     await page.getByRole('link', { name: 'Registos de atividade' }).click()
     await legenda(page, 'Do mais recente para o mais antigo, com o autor de cada alteração.')
@@ -232,8 +249,8 @@ test('08 registos de atividade', async ({ browser, baseURL }) => {
   })
 })
 
-test('09 gerir as chaves de um utilizador e revogar', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '09-revogar', async (page) => {
+test('10 gerir as chaves de um utilizador e revogar', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '10-revogar', async (page) => {
     await entrar(page, 'marta.pinto@empresa.pt', 'A Ana já não usa o Acrobat.')
     await page.getByRole('link', { name: 'Ana Silva' }).click()
     await legenda(page, 'Na ficha da Ana, a Marta vê as chaves e todos os pedidos dela.')
@@ -242,79 +259,102 @@ test('09 gerir as chaves de um utilizador e revogar', async ({ browser, baseURL 
     await escolherNaLista(page, 'Motivo', { label: 'Já não precisa do software' })
     await page.getByRole('button', { name: 'Revogar a chave do Adobe Acrobat Pro' }).click()
     await expect(page.getByRole('status')).toContainText('revogada')
-    await legenda(page, 'A chave volta logo a ficar livre para outra pessoa.')
-    await sair(page)
-    await entrar(page, 'ana.silva@empresa.pt', 'A Ana deixa de ter o Acrobat.')
-    await page.getByRole('heading', { name: 'Os meus pedidos' }).scrollIntoViewIfNeeded()
-    await legenda(page, 'Em «Os meus pedidos», a chave aparece como «Revogada».')
+    await page.getByRole('link', { name: 'Chaves', exact: true }).click()
+    await page.getByRole('row', { name: /L0020/ }).scrollIntoViewIfNeeded()
+    await legenda(page, 'A chave fica «Revogada» e nunca volta a ser entregue.')
   })
 })
 
-test('10 aprovar em substituicao', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '10-substituto', async (page) => {
+test('11 aprovar em substituicao', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '11-substituto', async (page) => {
     await entrar(page, 'ana.silva@empresa.pt', 'A Ana pede o PyCharm.')
     await pedirChave(page, 'PyCharm Professional', 'Scripts de automação.')
     await expect(page.getByRole('status')).toContainText('Rui Costa')
     await sair(page)
-    await entrar(page, 'pedro.santos@empresa.pt', 'O Rui está de férias. O Pedro é técnico do Suporte IT.')
+    await entrar(page, 'pedro.santos@empresa.pt', 'O Rui está de férias. O Pedro, do Suporte IT, pode substituí-lo.')
     await page.getByRole('link', { name: 'Aprovações' }).click()
     await legenda(page, 'Não é responsável de ninguém, por isso a lista dele está vazia.')
     await page.getByLabel(/Todos os pendentes/).check()
     await legenda(page, 'Com «Todos os pendentes», decide em substituição do responsável.')
     await page.getByRole('listitem', { name: /Ana Silva/ }).getByRole('button', { name: 'Aprovar' }).click()
     await expect(page.getByRole('status')).toContainText('aprovado')
-    await legenda(page, 'A Ana recebe a chave do PyCharm.')
+    await legenda(page, 'O pedido da Ana fica aprovado e segue para as entregas.')
   })
 })
 
-test('11 sem chaves livres', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '11-sem-chaves', async (page) => {
-    await entrar(page, 'carla.mendes@empresa.pt', 'A Carla precisa do SAP GUI, mas as duas chaves estão em uso.')
-    await page.getByRole('link', { name: 'Pedir chave' }).click()
-    await legenda(page, 'Quem pede não vê quantas chaves há livres; o Notepad++ nem se pede (RNG09).')
+test('12 sem chaves livres', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '12-sem-chaves', async (page) => {
+    await entrar(page, 'carla.mendes@empresa.pt', 'A Carla pede o SAP GUI. Não sabe se há chaves.')
     await pedirChave(page, 'SAP GUI', 'Consultar dados de clientes.')
-    await expect(page.getByRole('alert')).toContainText('Não há chaves disponíveis')
-    await legenda(page, 'O pedido é recusado e fica registado com o motivo (RNG05).')
+    await expect(page.getByRole('status')).toContainText('Sara Nunes')
+    await sair(page)
+    await entrar(page, 'sara.nunes@empresa.pt', 'A Sara, responsável dela, aprova.')
+    await aprovarComo(page, 'Carla Mendes')
+    await sair(page)
+    await entrar(page, 'pedro.santos@empresa.pt', 'O Pedro vê que não há chaves livres do SAP GUI.')
+    await assumirEEntregar(page, 'Carla Mendes')
+    await expect(page.getByRole('alert')).toContainText('Não há chaves livres')
+    await legenda(page, 'Sem chaves, o pedido é recusado e fica registado com o motivo (RNG05).')
   })
 })
 
-test('12 limite de pedidos a espera', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '12-limite-de-pedidos', async (page) => {
-    await entrar(page, 'carla.mendes@empresa.pt', 'Pode ter as chaves que precisar, mas só 3 pedidos à espera (RNG06).')
+test('13 limite de pedidos em curso', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '13-limite-de-pedidos', async (page) => {
+    await entrar(page, 'carla.mendes@empresa.pt', 'Pode ter as chaves que precisar, mas só 3 pedidos em curso (RNG06).')
     for (const software of ['Adobe Acrobat Pro', 'Power BI Pro', 'Visual Studio Professional']) {
       await pedirChave(page, software, 'Campanha de dezembro.')
       await expect(page.getByRole('status')).toContainText('Sara Nunes')
     }
     await legenda(page, 'Três pedidos à espera da Sara, a responsável dela.')
     await pedirChave(page, 'PyCharm Professional', 'Campanha de dezembro.')
-    await expect(page.getByRole('alert')).toContainText('3 pedidos à espera')
-    await legenda(page, 'O quarto é recusado até a Sara decidir algum dos outros.')
+    await expect(page.getByRole('alert')).toContainText('3 pedidos em curso')
+    await legenda(page, 'O quarto é recusado até algum dos outros terminar.')
   })
 })
 
-test('13 hierarquia: o topo e o pedido de um responsavel', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '13-hierarquia', async (page) => {
+test('14 instalar software sem chave', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '14-instalacao', async (page) => {
+    await entrar(page, 'bruno.lopes@empresa.pt', 'O Notepad++ não precisa de chave: pede-se uma instalação.')
+    await pedirChave(page, 'Notepad++', 'Editar ficheiros de configuração.')
+    await expect(page.getByRole('status')).toContainText('Rui Costa')
+    await sair(page)
+    await entrar(page, 'rui.costa@empresa.pt', 'O Rui aprova.')
+    await aprovarComo(page, 'Bruno Lopes')
+    await sair(page)
+    await entrar(page, 'pedro.santos@empresa.pt', 'O Pedro instala o programa e marca-o como instalado.')
+    await assumirEEntregar(page, 'Bruno Lopes', 'Marcar como instalado')
+    await expect(page.getByRole('status')).toContainText('entregue')
+    await sair(page)
+    await entrar(page, 'bruno.lopes@empresa.pt', 'O Bruno vê o Notepad++ como «Instalado».')
+    await page.getByRole('heading', { name: 'Os meus pedidos' }).scrollIntoViewIfNeeded()
+    await pausa(page, 1500)
+  })
+})
+
+test('15 hierarquia: o topo e o pedido de um responsavel', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '15-hierarquia', async (page) => {
     await entrar(page, 'rui.costa@empresa.pt', 'O Rui também pede chaves. Quem aprova é a superior dele.')
     await pedirChave(page, 'PyCharm Professional', 'Rever os scripts da equipa.')
     await expect(page.getByRole('status')).toContainText('Helena Reis')
     await legenda(page, 'O pedido de um responsável vai para o superior (RNG02).')
     await sair(page)
     await entrar(page, 'helena.reis@empresa.pt', 'A Helena está no topo da hierarquia.')
-    await page.getByRole('link', { name: 'Aprovações' }).click()
-    await page.getByRole('listitem', { name: /Rui Costa/ }).getByRole('button', { name: 'Aprovar' }).click()
+    await aprovarComo(page, 'Rui Costa')
     await legenda(page, 'Aprova o pedido do Rui.')
     await pedirChave(page, 'Power BI Pro', 'Painel da direção.')
-    await expect(page.getByRole('status')).toContainText('está pronta')
-    await legenda(page, 'Como não tem superior, a Helena recebe a chave logo.')
+    await expect(page.getByRole('status')).toContainText('Suporte IT')
+    await legenda(page, 'Como não tem superior, o pedido dela vai logo para o Suporte IT.')
   })
 })
 
-test('14 permissoes de cada perfil', async ({ browser, baseURL }) => {
-  await gravar(browser, baseURL, '14-permissoes', async (page) => {
-    await entrar(page, 'ana.silva@empresa.pt', 'A Ana é colaboradora: não vê «Aprovações» nem «Administração».')
+test('16 permissoes de cada perfil', async ({ browser, baseURL }) => {
+  await gravar(browser, baseURL, '16-permissoes', async (page) => {
+    await entrar(page, 'ana.silva@empresa.pt', 'A Ana é colaboradora: só pede e vê as suas chaves.')
     await page.goto('/admin/chaves')
     await expect(page.getByRole('heading', { name: 'As minhas chaves' })).toBeVisible()
-    await legenda(page, 'Mesmo escrevendo o endereço, volta às suas chaves (RNF02).')
-    await legenda(page, 'E a API recusa (403) qualquer pedido de administração que não venha de um admin.')
+    await legenda(page, 'Mesmo escrevendo o endereço da administração, volta às suas chaves (RNF02).')
+    await sair(page)
+    await entrar(page, 'rui.costa@empresa.pt', 'O Rui é responsável: aprova, mas não vê «Entregas» nem as chaves.')
+    await legenda(page, 'E a API recusa (403) o que cada perfil não pode fazer.')
   })
 })

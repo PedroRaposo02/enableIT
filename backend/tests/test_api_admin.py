@@ -54,8 +54,10 @@ def test_uc10_software_com_os_totais_de_chaves(bd_teste):
     por_id = {s["id_software"]: s for s in marta().get("/api/admin/software").json()}
     assert len(por_id) == 7  # inclui o AutoCAD, que está indisponível
     sap, acrobat = por_id["SW001"], por_id["SW002"]
-    assert (sap["total"], sap["livres"], sap["em_uso"], sap["expiradas"]) == (2, 0, 2, 0)
+    pycharm = por_id["SW005"]
+    assert (sap["total"], sap["livres"], sap["em_uso"], sap["expiradas"], sap["revogadas"]) == (2, 0, 2, 0, 0)
     assert (acrobat["total"], acrobat["livres"], acrobat["em_uso"], acrobat["expiradas"]) == (3, 1, 1, 1)
+    assert (pycharm["total"], pycharm["livres"], pycharm["revogadas"]) == (2, 1, 1)  # a L0050 foi revogada
     assert por_id["SW007"]["disponivel"] is False
 
 
@@ -64,7 +66,7 @@ def test_uc10_chaves_com_em_uso_por(bd_teste):
     assert len(por_id) == 16
     l0042 = por_id["L0042"]
     assert (l0042["software"], l0042["em_uso_por"], l0042["id_pedido"]) == ("Power BI Pro", "Ana Silva", 1024)
-    assert (por_id["L0050"]["em_uso_por"], por_id["L0050"]["id_pedido"]) == (None, None)  # foi revogada
+    assert (por_id["L0050"]["estado"], por_id["L0050"]["em_uso_por"]) == ("Revogada", None)
     assert por_id["L0022"]["estado"] == "Expirada"
 
 
@@ -78,12 +80,13 @@ def test_motivos_de_revogacao(bd_teste):
 
 def test_uc08_registos_do_mais_recente_para_o_mais_antigo(bd_teste):
     corpo = marta().get("/api/admin/registos").json()
-    assert (corpo["total"], corpo["pagina"], corpo["por_pagina"]) == (14, 1, 50)
+    assert (corpo["total"], corpo["pagina"], corpo["por_pagina"]) == (29, 1, 50)
     primeiro = corpo["registos"][0]
     assert (primeiro["id_pedido"], primeiro["estado"], primeiro["motivo"]) == (
         1030, "Rejeitado", "Sem chaves disponíveis para este software",
     )
-    assert (primeiro["colaborador"], primeiro["software"], primeiro["autor"]) == ("Carla Mendes", "SAP GUI", "Carla Mendes")
+    # O técnico assumiu o pedido da Carla e não havia chaves livres.
+    assert (primeiro["colaborador"], primeiro["software"], primeiro["autor"]) == ("Carla Mendes", "SAP GUI", "Pedro Santos")
     datas = [r["timestamp"] for r in corpo["registos"]]
     assert datas == sorted(datas, reverse=True)
 
@@ -91,11 +94,11 @@ def test_uc08_registos_do_mais_recente_para_o_mais_antigo(bd_teste):
 @pytest.mark.parametrize(
     ("filtro", "total"),
     [
-        ("id_utilizador=U003", 4),  # Carla: 1029 (3 linhas) e 1030
-        ("id_software=SW001", 5),  # SAP: 1025, 1026 (2 linhas cada) e 1030
+        ("id_utilizador=U003", 9),  # Carla: 1029 (5 linhas) e 1030 (4)
+        ("id_software=SW001", 12),  # SAP: 1025, 1026 e 1030 (4 linhas cada)
         ("estado=Revogado", 1),
-        ("desde=2026-11-20", 2),  # a revogação do 1029 e a recusa do 1030
-        ("ate=2026-11-03", 2),  # as duas linhas do 1024
+        ("desde=2026-11-20", 5),  # a revogação do 1029 e as 4 linhas do 1030
+        ("ate=2026-11-03", 4),  # as 4 linhas do 1024
         ("id_utilizador=U003&estado=Rejeitado", 1),
     ],
 )
@@ -107,7 +110,7 @@ def test_uc08_filtros_dos_registos(bd_teste, filtro, total):
 
 def test_uc08_paginacao(bd_teste):
     corpo = marta().get("/api/admin/registos?pagina=2").json()
-    assert (corpo["total"], corpo["pagina"], corpo["registos"]) == (14, 2, [])
+    assert (corpo["total"], corpo["pagina"], corpo["registos"]) == (29, 2, [])
 
 
 def test_uc08_data_invalida_da_400(bd_teste):
@@ -124,16 +127,16 @@ def test_guiao_passo_6_marta_revoga_o_acrobat_da_ana(consultar):
     [linha] = consultar(
         "SELECT id_licenca, id_motivo_recusa, id_autor, comentario, estado FROM v_pedido_atual WHERE id_pedido = 1027"
     )
-    assert linha == (None, "M11", "U040", "Já não usa o Acrobat.", "Revogado")
+    assert linha == ("L0020", "M11", "U040", "Já não usa o Acrobat.", "Revogado")
 
 
-def test_rng08_revogar_liberta_a_licenca(bd_teste):
+def test_rng08_a_chave_revogada_fica_revogada_e_nao_volta_a_ser_entregue(bd_teste):
     cliente = marta()
     revogar(cliente, 1027)
     por_id = {l["id_licenca"]: l for l in cliente.get("/api/admin/licencas").json()}
-    assert por_id["L0020"]["em_uso_por"] is None
+    assert (por_id["L0020"]["estado"], por_id["L0020"]["em_uso_por"]) == ("Revogada", None)
     acrobat = {s["id_software"]: s for s in cliente.get("/api/admin/software").json()}["SW002"]
-    assert acrobat["livres"] == 2
+    assert (acrobat["livres"], acrobat["revogadas"]) == (1, 1)  # só a L0021 continua livre
     pedidos_da_ana = {p["id_pedido"]: p for p in sessao_de("ana.silva@empresa.pt").get("/api/pedidos/meus").json()}
     assert (pedidos_da_ana[1027]["estado"], pedidos_da_ana[1027]["codigo"]) == ("Revogado", None)
 

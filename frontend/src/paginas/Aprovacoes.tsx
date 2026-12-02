@@ -25,7 +25,8 @@ function mensagemDe(falha: unknown): string {
  * @param utilizador - quem tem a sessão (só técnicos e admins veem o filtro «Todos os pendentes»).
  */
 function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
-  const eSubstituto = utilizador.perfil !== 'Colaborador'
+  // Só técnicos e administradores decidem em substituição do responsável (o backend confirma).
+  const eSubstituto = utilizador.perfil === 'Técnico' || utilizador.perfil === 'Administrador'
   const [todos, setTodos] = useState(false)
   const [pendentes, setPendentes] = useState<PedidoPendente[] | null>(null)
   const [motivos, setMotivos] = useState<Motivo[]>([])
@@ -62,7 +63,7 @@ function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
     <section>
       <h1>Aprovações</h1>
       <p className="introducao">
-        Pedidos à espera da sua decisão. Ao aprovar, a chave é entregue logo ao colaborador.
+        Pedidos à espera da sua decisão. Ao aprovar, o pedido segue para o Suporte IT, que entrega a chave.
       </p>
       {eSubstituto && (
         <label className="filtro-todos">
@@ -108,7 +109,7 @@ function Aprovacoes({ utilizador }: { utilizador: Utilizador }) {
                 <div className="pendente-acoes">
                   <button
                     type="button"
-                    onClick={() => decidir(() => aprovarPedido(p.id_pedido), `Pedido de ${p.colaborador} aprovado. A chave foi entregue.`)}
+                    onClick={() => decidir(() => aprovarPedido(p.id_pedido), `Pedido de ${p.colaborador} aprovado. Segue para o Suporte IT.`)}
                   >
                     Aprovar
                   </button>

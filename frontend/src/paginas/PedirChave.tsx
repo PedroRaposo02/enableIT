@@ -1,44 +1,37 @@
 // Página «Pedir chave» (camada de apresentação), UC02.
 // Dois passos (RNF05): escolher o programa e dizer para que é. Depois, «Pedir chave».
-// O pedido fica à espera de aprovação do responsável (RNG01), exceto no topo da hierarquia.
+// O pedido vai para o responsável (RNG01) e, depois de aprovado, para o Suporte IT, que entrega a chave.
+// Quem pede não tem qualquer indicação sobre chaves livres.
 import { useEffect, useState, type FormEvent } from 'react'
 import { ErroApi, listarSoftware, pedirChave, type Software } from '../api.ts'
-import EtiquetaChave from '../componentes/EtiquetaChave.tsx'
 import './PedirChave.css'
 
-// Resultado do último pedido: o código (entregue logo) ou o nome de quem vai aprovar.
-type Resultado = { software: string; codigo: string | null; aprovador: string | null }
-
-/** Mostra o que aconteceu ao pedido: a chave (topo da hierarquia) ou quem vai aprovar. */
-function ResultadoDoPedido({ resultado }: { resultado: Resultado }) {
-  if (resultado.codigo) {
-    return (
-      <div role="status" className="resultado">
-        <p>A sua chave do {resultado.software} está pronta.</p>
-        <EtiquetaChave software={resultado.software} codigo={resultado.codigo} nova />
-      </div>
-    )
-  }
-  // RNG01: o pedido vai para o responsável; o código aparece em «As minhas chaves» depois de aprovado.
-  return (
-    <div role="status" className="aviso aviso-sucesso">
-      <p>
-        <strong>Pedido do {resultado.software} enviado.</strong> Fica à espera da aprovação de {resultado.aprovador}.
-      </p>
-      <p>Quando for aprovado, o código aparece em «As minhas chaves».</p>
-    </div>
-  )
-}
+// Resultado do último pedido: o programa e quem o vai aprovar (null = vai logo para o Suporte IT).
+type Resultado = { software: string; aprovador: string | null }
 
 /**
  * Diz porque é que um programa não se pode pedir agora, ou devolve null se se puder.
  * @param software - linha da lista de software.
  */
 function razaoParaNaoPedir(software: Software): string | null {
-  if (!software.requer_licenca) return 'Não precisa de chave' // RNG09
-  if (software.em_aberto === 'tem') return 'Já tem esta chave' // RNG04
-  if (software.em_aberto === 'pedido') return 'Já pediu: à espera de aprovação' // RNG04
+  if (software.em_aberto === 'tem') return software.requer_licenca ? 'Já tem esta chave' : 'Já está instalado' // RNG04
+  if (software.em_aberto === 'pedido') return 'Já pediu: o pedido está em curso' // RNG04
   return null
+}
+
+/** Mostra para onde foi o pedido: para o responsável, ou logo para o Suporte IT. */
+function ResultadoDoPedido({ resultado }: { resultado: Resultado }) {
+  return (
+    <div role="status" className="aviso aviso-sucesso">
+      <p>
+        <strong>Pedido do {resultado.software} enviado.</strong>{' '}
+        {resultado.aprovador
+          ? `Fica à espera da aprovação de ${resultado.aprovador}.`
+          : 'Segue logo para o Suporte IT, que o vai tratar.'}
+      </p>
+      <p>Pode acompanhar o pedido em «As minhas chaves». O código aparece lá quando a chave for entregue.</p>
+    </div>
+  )
 }
 
 /** Ecrã com a escolha do programa, a justificação e o resultado do pedido. */
@@ -68,12 +61,12 @@ function PedirChave() {
     setAEnviar(true)
     try {
       const resposta = await pedirChave(escolhido.id_software, justificacao)
-      setResultado({ software: escolhido.nome, codigo: resposta.codigo, aprovador: resposta.aprovador })
+      setResultado({ software: escolhido.nome, aprovador: resposta.aprovador })
       setJustificacao('')
       setEscolhido(null)
       carregarLista() // o programa acabado de pedir passa a «Já pediu»
     } catch (falha) {
-      // Num 409, a mensagem é a da regra que recusou o pedido (ex.: limite de chaves).
+      // Num 409, a mensagem é a da regra que recusou o pedido (ex.: limite de pedidos em curso).
       setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível fazer o pedido. Tente outra vez.')
     } finally {
       setAEnviar(false)
@@ -83,7 +76,10 @@ function PedirChave() {
   return (
     <section>
       <h1>Pedir chave</h1>
-      <p className="introducao">Escolha o programa e diga para que precisa. O pedido segue para o seu responsável.</p>
+      <p className="introducao">
+        Escolha o programa e diga para que precisa. O pedido segue para o seu responsável e, depois de aprovado,
+        para o Suporte IT.
+      </p>
 
       {resultado && <ResultadoDoPedido resultado={resultado} />}
 
@@ -95,6 +91,9 @@ function PedirChave() {
           <div className="opcoes">
             {lista.map((software) => {
               const razao = razaoParaNaoPedir(software)
+              const detalhe = software.requer_licenca
+                ? `${software.fabricante}, versão ${software.versao}`
+                : `${software.fabricante}, instalação sem chave`
               return (
                 <label key={software.id_software} className={razao ? 'opcao opcao-indisponivel' : 'opcao'}>
                   <input
@@ -106,8 +105,7 @@ function PedirChave() {
                     onChange={() => setEscolhido(software)}
                   />
                   <span className="opcao-nome">{software.nome}</span>
-                  {/* As chaves livres não se mostram (só ao admin). */}
-                  <span className="opcao-detalhe">{razao ?? `${software.fabricante}, versão ${software.versao}`}</span>
+                  <span className="opcao-detalhe">{razao ?? detalhe}</span>
                 </label>
               )
             })}
@@ -138,7 +136,7 @@ function PedirChave() {
         )}
 
         <button type="submit" className="pedido-enviar" disabled={aEnviar}>
-          {escolhido ? `Pedir chave do ${escolhido.nome}` : 'Pedir chave'}
+          {escolhido ? `Pedir ${escolhido.nome}` : 'Pedir'}
         </button>
       </form>
     </section>

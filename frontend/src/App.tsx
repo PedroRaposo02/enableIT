@@ -13,6 +13,7 @@ import Utilizadores from './paginas/admin/Utilizadores.tsx'
 import Administracao from './paginas/Administracao.tsx'
 import Aprovacoes from './paginas/Aprovacoes.tsx'
 import Entrar from './paginas/Entrar.tsx'
+import Entregas from './paginas/Entregas.tsx'
 import MinhasChaves from './paginas/MinhasChaves.tsx'
 import PedirChave from './paginas/PedirChave.tsx'
 
@@ -46,6 +47,7 @@ function App() {
           <Route path="/pedir" element={<PedirChave />} />
           <Route path="/chaves" element={<MinhasChaves />} />
           <Route path="/aprovacoes" element={<Aprovacoes utilizador={utilizador} />} />
+          <Route path="/entregas" element={<Entregas utilizador={utilizador} />} />
           {eAdmin && (
             <Route path="/admin" element={<Administracao />}>
               <Route index element={<Navigate to="utilizadores" replace />} />

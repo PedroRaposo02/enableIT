@@ -55,7 +55,7 @@ def trancar_utilizador(ligacao, id_utilizador: str) -> dict | None:
     return _uma(
         ligacao,
         """
-        SELECT u.id_utilizador, u.id_responsavel, r.nome AS nome_responsavel
+        SELECT u.id_utilizador, u.perfil, u.id_responsavel, r.nome AS nome_responsavel
         FROM dim_utilizador u
         LEFT JOIN dim_utilizador r ON r.id_utilizador = u.id_responsavel
         WHERE u.id_utilizador = %s
@@ -81,18 +81,18 @@ def trancar_software(ligacao, id_software: str) -> dict | None:
 def listar_software_disponivel(ligacao, id_colaborador: str) -> list[dict]:
     """Software com disponivel = true, para o ecrã «Pedir chave» (UC02, passo 2).
 
-    `em_aberto` diz se o colaborador já tem a chave («tem») ou já a pediu («pedido»),
-    para o ecrã não o deixar pedir outra vez (RNG04). Não diz quantas chaves livres há:
-    essa informação é só para administradores. Se não houver nenhuma, o pedido é recusado (RNG05).
+    `em_aberto` diz se o colaborador já tem o programa («tem») ou tem um pedido dele em curso
+    («pedido»), para o ecrã não o deixar pedir outra vez (RNG04). Não diz nada sobre chaves livres:
+    isso só os técnicos e os administradores veem.
     """
     return _todas(
         ligacao,
         """
         SELECT s.id_software, s.nome, s.fabricante, s.versao, s.requer_licenca,
-               (SELECT CASE WHEN p.estado = 'Pendente de aprovação' THEN 'pedido' ELSE 'tem' END
+               (SELECT CASE WHEN p.estado = 'Concluído' THEN 'tem' ELSE 'pedido' END
                 FROM v_pedido_atual p
                 WHERE p.id_colaborador = %s AND p.id_software = s.id_software
-                  AND (p.estado = 'Pendente de aprovação' OR (p.estado = 'Concluído' AND p.id_licenca IS NOT NULL))
+                  AND p.estado IN ('Pendente de aprovação', 'Aprovado', 'Em execução', 'Concluído')
                 LIMIT 1) AS em_aberto
         FROM dim_software s
         WHERE s.disponivel
@@ -130,7 +130,7 @@ def listar_licencas_livres(ligacao, id_software: str) -> list[dict]:
 
 
 def listar_pedidos_em_aberto(ligacao, id_colaborador: str, id_pedido_a_ignorar: int | None = None) -> list[dict]:
-    """Pedidos em aberto do colaborador: à espera de aprovação ou com a chave ativa (RNG04 e RNG06).
+    """Pedidos em aberto do colaborador: em curso, ou concluídos (chave ativa ou instalado) (RNG04 e RNG06).
 
     Args:
         id_pedido_a_ignorar: ao aprovar, o próprio pedido não conta (senão chocava consigo mesmo).
@@ -143,7 +143,7 @@ def listar_pedidos_em_aberto(ligacao, id_colaborador: str, id_pedido_a_ignorar: 
         """
         SELECT id_software, estado FROM v_pedido_atual
         WHERE id_colaborador = %s
-          AND (estado = 'Pendente de aprovação' OR (estado = 'Concluído' AND id_licenca IS NOT NULL))
+          AND estado IN ('Pendente de aprovação', 'Aprovado', 'Em execução', 'Concluído')
           AND id_pedido IS DISTINCT FROM %s
         """,
         (id_colaborador, id_pedido_a_ignorar),
@@ -154,8 +154,8 @@ def inserir_pedido_novo(ligacao, dados: dict) -> int:
     """Grava a primeira linha de um pedido novo na fact_pedido (só INSERT, RNF03).
 
     Args:
-        dados: id_colaborador, id_responsavel, id_software, id_licenca, id_motivo_recusa,
-            comentario e estado. O autor é o próprio colaborador e o tipo é «Ativação».
+        dados: id_colaborador, id_responsavel, id_software, id_motivo_recusa, tipo,
+            comentario e estado. O autor é o próprio colaborador; ainda não há chave nem técnico.
 
     Returns:
         O número do pedido, tirado da sequência seq_id_pedido.
@@ -164,11 +164,10 @@ def inserir_pedido_novo(ligacao, dados: dict) -> int:
         ligacao,
         """
         INSERT INTO fact_pedido
-            (id_pedido, id_colaborador, id_responsavel, id_software, id_licenca,
+            (id_pedido, id_colaborador, id_responsavel, id_software,
              id_motivo_recusa, id_autor, tipo, comentario, estado)
         VALUES (nextval('seq_id_pedido'), %(id_colaborador)s, %(id_responsavel)s, %(id_software)s,
-                %(id_licenca)s, %(id_motivo_recusa)s, %(id_colaborador)s, 'Ativação',
-                %(comentario)s, %(estado)s)
+                %(id_motivo_recusa)s, %(id_colaborador)s, %(tipo)s, %(comentario)s, %(estado)s)
         RETURNING id_pedido
         """,
         dados,
@@ -177,30 +176,40 @@ def inserir_pedido_novo(ligacao, dados: dict) -> int:
 
 
 def inserir_decisao(ligacao, pedido: dict, dados: dict) -> None:
-    """Grava uma linha nova de um pedido que já existe (aprovação ou rejeição; só INSERT, RNF03).
+    """Grava uma linha nova de um pedido que já existe (cada passo do fluxo; só INSERT, RNF03).
 
     Args:
         pedido: estado atual do pedido (da v_pedido_atual); daqui vêm o número, o colaborador,
-            o responsável, o software e o tipo.
-        dados: id_licenca, id_motivo_recusa, id_autor, comentario e estado da linha nova.
+            o responsável, o técnico, a licença, o software e o tipo.
+        dados: o que muda nesta linha (estado, id_autor e, conforme o passo, id_tecnico,
+            id_licenca, id_motivo_recusa e comentario).
     """
+    linha = {**pedido, "id_motivo_recusa": None, "comentario": None, **dados}
     ligacao.execute(
         """
         INSERT INTO fact_pedido
-            (id_pedido, id_colaborador, id_responsavel, id_software, id_licenca,
+            (id_pedido, id_colaborador, id_responsavel, id_tecnico, id_software, id_licenca,
              id_motivo_recusa, id_autor, tipo, comentario, estado)
-        VALUES (%(id_pedido)s, %(id_colaborador)s, %(id_responsavel)s, %(id_software)s, %(id_licenca)s,
-                %(id_motivo_recusa)s, %(id_autor)s, %(tipo)s, %(comentario)s, %(estado)s)
+        VALUES (%(id_pedido)s, %(id_colaborador)s, %(id_responsavel)s, %(id_tecnico)s, %(id_software)s,
+                %(id_licenca)s, %(id_motivo_recusa)s, %(id_autor)s, %(tipo)s, %(comentario)s, %(estado)s)
         """,
-        {**pedido, **dados},
+        linha,
     )
+
+
+def marcar_licenca_revogada(ligacao, id_licenca: str) -> None:
+    """RNG08: uma chave revogada fica «Revogada» e nunca volta a ser entregue.
+
+    É uma dimensão (dim_licenca), não a tabela de factos: aqui pode fazer-se UPDATE.
+    """
+    ligacao.execute("UPDATE dim_licenca SET estado = 'Revogada' WHERE id_licenca = %s", (id_licenca,))
 
 
 def obter_pedido_atual(ligacao, id_pedido: int) -> dict | None:
     """Estado atual de um pedido (a sua linha mais recente), ou None se não existir."""
     return _uma(
         ligacao,
-        "SELECT id_pedido, id_colaborador, id_responsavel, id_software, id_licenca, tipo, estado "
+        "SELECT id_pedido, id_colaborador, id_responsavel, id_tecnico, id_software, id_licenca, tipo, estado "
         "FROM v_pedido_atual WHERE id_pedido = %s",
         (id_pedido,),
     )
@@ -232,6 +241,36 @@ def listar_pendentes(ligacao, id_utilizador: str, so_os_meus: bool) -> list[dict
     )
 
 
+def listar_para_entregar(ligacao, id_utilizador: str) -> list[dict]:
+    """Pedidos aprovados ou em execução, para o ecrã «Entregas» dos técnicos (do mais antigo ao mais recente).
+
+    Os pedidos do próprio técnico nunca aparecem (RNG02). Para o software com chave, diz quantas
+    chaves livres há (só os técnicos e os administradores veem esta informação).
+    """
+    return _todas(
+        ligacao,
+        """
+        SELECT p.id_pedido, p.estado, p.tipo, p.timestamp AS desde, p.id_tecnico,
+               c.nome AS colaborador, s.nome AS software, s.requer_licenca, t.nome AS tecnico,
+               (SELECT f.comentario FROM fact_pedido f WHERE f.id_pedido = p.id_pedido
+                ORDER BY f.timestamp, f.id_registo LIMIT 1) AS justificacao,
+               (SELECT count(*) FROM dim_licenca l
+                WHERE l.id_software = p.id_software AND l.estado = 'Ativa'
+                  AND l.data_fim_validade >= current_date
+                  AND NOT EXISTS (SELECT 1 FROM v_pedido_atual u
+                                  WHERE u.id_licenca = l.id_licenca AND u.estado = 'Concluído')) AS chaves_livres
+        FROM v_pedido_atual p
+        JOIN dim_utilizador c ON c.id_utilizador = p.id_colaborador
+        JOIN dim_software s ON s.id_software = p.id_software
+        LEFT JOIN dim_utilizador t ON t.id_utilizador = p.id_tecnico
+        WHERE p.estado IN ('Aprovado', 'Em execução')
+          AND p.id_colaborador <> %s
+        ORDER BY p.timestamp
+        """,
+        (id_utilizador,),
+    )
+
+
 def obter_motivo(ligacao, id_motivo_recusa: str) -> dict | None:
     """Uma linha da dim_motivo_recusa, ou None se não existir."""
     return _uma(ligacao, "SELECT * FROM dim_motivo_recusa WHERE id_motivo_recusa = %s", (id_motivo_recusa,))
@@ -250,17 +289,17 @@ def listar_motivos_por_categoria(ligacao, categorias: list[str]) -> list[dict]:
 def listar_pedidos_do_colaborador(ligacao, id_colaborador: str) -> list[dict]:
     """Estado atual dos pedidos do colaborador, do mais recente para o mais antigo (UC03).
 
-    O código só aparece enquanto a chave está ativa (a linha atual tem a licença).
+    O código só aparece enquanto a chave está ativa (pedido «Concluído» com licença).
     """
     return _todas(
         ligacao,
         """
-        SELECT p.id_pedido, s.nome AS software, l.codigo, p.estado,
+        SELECT p.id_pedido, s.nome AS software, p.tipo, l.codigo, p.estado,
                (SELECT min(f.timestamp) FROM fact_pedido f WHERE f.id_pedido = p.id_pedido) AS data_pedido,
                (l.estado = 'Expirada' OR l.data_fim_validade < current_date) AS licenca_expirada
         FROM v_pedido_atual p
         JOIN dim_software s ON s.id_software = p.id_software
-        LEFT JOIN dim_licenca l ON l.id_licenca = p.id_licenca
+        LEFT JOIN dim_licenca l ON l.id_licenca = p.id_licenca AND p.estado = 'Concluído'
         WHERE p.id_colaborador = %s
         ORDER BY data_pedido DESC
         """,
@@ -329,22 +368,23 @@ def listar_licencas(ligacao) -> list[dict]:
 
 
 def listar_software_com_totais(ligacao) -> list[dict]:
-    """UC10: todo o software, com o total de chaves, as livres, as em uso e as expiradas.
+    """UC10: todo o software, com o total de chaves, as livres, as em uso, as expiradas e as revogadas.
 
-    Expirada = estado «Expirada» ou fora da validade. Livre = não expirada e sem ninguém a usá-la.
+    Livre = Ativa, dentro da validade e sem ninguém a usá-la.
     """
     return _todas(
         ligacao,
         """
         SELECT s.id_software, s.nome, s.fabricante, s.versao, s.requer_licenca, s.disponivel,
                count(l.id_licenca) AS total,
-               count(l.id_licenca) FILTER (WHERE NOT expirada AND em_uso IS NULL) AS livres,
+               count(l.id_licenca) FILTER (WHERE l.estado = 'Ativa' AND NOT fora_de_validade AND em_uso IS NULL) AS livres,
                count(l.id_licenca) FILTER (WHERE em_uso IS NOT NULL) AS em_uso,
-               count(l.id_licenca) FILTER (WHERE expirada) AS expiradas
+               count(l.id_licenca) FILTER (WHERE l.estado = 'Expirada' OR (l.estado = 'Ativa' AND fora_de_validade)) AS expiradas,
+               count(l.id_licenca) FILTER (WHERE l.estado = 'Revogada') AS revogadas
         FROM dim_software s
         LEFT JOIN (
-            SELECT l.id_licenca, l.id_software,
-                   (l.estado = 'Expirada' OR l.data_fim_validade < current_date) AS expirada,
+            SELECT l.id_licenca, l.id_software, l.estado,
+                   l.data_fim_validade < current_date AS fora_de_validade,
                    p.id_pedido AS em_uso
             FROM dim_licenca l
             LEFT JOIN v_pedido_atual p ON p.id_licenca = l.id_licenca AND p.estado = 'Concluído'

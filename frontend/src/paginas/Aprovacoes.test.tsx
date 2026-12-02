@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const RUI: Utilizador = { id_utilizador: 'U010', nome: 'Rui Costa', email: 'rui.costa@empresa.pt', perfil: 'Colaborador', e_responsavel: true }
+const RUI: Utilizador = { id_utilizador: 'U010', nome: 'Rui Costa', email: 'rui.costa@empresa.pt', perfil: 'Responsável', e_responsavel: true }
 const PEDRO: Utilizador = { id_utilizador: 'U030', nome: 'Pedro Santos', email: 'pedro.santos@empresa.pt', perfil: 'Técnico', e_responsavel: false }
 const ANA: Utilizador = { id_utilizador: 'U001', nome: 'Ana Silva', email: 'ana.silva@empresa.pt', perfil: 'Colaborador', e_responsavel: false }
 
