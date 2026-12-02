@@ -16,7 +16,7 @@ Os vídeos seguem a ordem do guião de demonstração, porque cada um parte do q
 | [06-rejeitar.mp4](06-rejeitar.mp4) | O Rui rejeita o pedido do Bruno com motivo e comentário; o Bruno vê-o no histórico | UC04, RNG03 |
 | [07-historico.mp4](07-historico.mp4) | O histórico de um pedido: pedido, aprovado, em execução e concluído, com quem fez cada passo | UC03, RNF03 |
 | [08-administracao.mp4](08-administracao.mp4) | A administradora consulta os utilizadores, o software com os totais e as chaves com quem as usa | UC09, UC10 |
-| [09-registos.mp4](09-registos.mp4) | Os registos de atividade, com os filtros por estado e por colaborador (as listas aparecem abertas) | UC08 |
+| [09-registos.mp4](09-registos.mp4) | Os registos de atividade, numa tabela que cabe na página, com os filtros por estado e por colaborador (as listas aparecem abertas) | UC08 |
 | [10-revogar.mp4](10-revogar.mp4) | A Marta revoga o Acrobat na ficha da Ana e abre o histórico desse pedido; a chave fica «Revogada» e não volta a ser entregue | UC11, RNG08, UC03 |
 | [11-substituto.mp4](11-substituto.mp4) | Com o Rui ausente, o técnico liga «Todos os pendentes» e aprova o pedido da Ana | UC04, RNG01 |
 | [12-sem-chaves.mp4](12-sem-chaves.mp4) | A Carla pede o SAP GUI e a Sara aprova; na entrega, o aviso diz que não há chaves, «Entregar chave» fica desativado e o técnico rejeita o pedido | RNG05 |
@@ -24,6 +24,7 @@ Os vídeos seguem a ordem do guião de demonstração, porque cada um parte do q
 | [14-instalacao.mp4](14-instalacao.mp4) | O Bruno pede o Notepad++ (sem chave); o Rui aprova e o técnico marca-o como instalado | RNG09 |
 | [15-hierarquia.mp4](15-hierarquia.mp4) | O pedido do Rui vai para a Helena; o pedido da Helena, no topo, vai logo para o Suporte IT | RNG01, RNG02 |
 | [16-permissoes.mp4](16-permissoes.mp4) | A Marta sai das «Entregas» e a Ana, ao entrar, vai para «As minhas chaves»; pelo endereço da administração vê «Sem permissão» | UC01, RNF02 |
+| [17-criar-chave.mp4](17-criar-chave.mp4) | A Marta cria uma chave do SAP GUI para testar: o código vem gerado e o número (L0100) é automático | UC10 |
 
 ## Gravar outra vez
 
