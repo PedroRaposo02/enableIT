@@ -126,7 +126,8 @@ export function entrar(email: string, palavraPasse: string) {
 
 /** Fecha a sessão. */
 export function sair() {
-  return pedido<{ mensagem: string }>('/auth/logout', { method: 'POST' })
+  // Se o servidor não responder em 5 segundos, desiste: quem carregou em «Sair» não fica à espera.
+  return pedido<{ mensagem: string }>('/auth/logout', { method: 'POST', signal: AbortSignal.timeout(5000) })
 }
 
 /** Utilizador da sessão atual (401 se não houver sessão). */

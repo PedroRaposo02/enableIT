@@ -1,6 +1,6 @@
 # enableIT
 
-O enableIT é uma pequena aplicação interna para gerir as chaves de licenças de software de uma empresa.
+O enableIT é a **Gestão de Pedidos de Software** de uma empresa: uma pequena aplicação interna para pedir programas e gerir as chaves de licenças.
 
 Um colaborador entra com o email da empresa e pede o programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, a seguir, um técnico do Suporte IT entrega a chave (ou instala o programa, se não precisar de chave). O administrador vê quem tem que chaves, consulta tudo o que aconteceu e revoga uma chave quando é preciso.
 
@@ -54,7 +54,7 @@ Entre com um dos utilizadores de teste (lista mais abaixo). Cada perfil vê cois
 
 | Perfil | Página inicial | O que pode fazer |
 |---|---|---|
-| Colaborador | As minhas chaves | Pedir um programa e ver as suas chaves (o código está escondido, com «Mostrar» e «Copiar») e o histórico de cada pedido |
+| Colaborador | As minhas chaves | Pedir um programa e ver as suas chaves (o código está escondido, com «Mostrar» e «Copiar») e o histórico de cada pedido, desde que foi feito |
 | Responsável | As minhas chaves | O mesmo, e aprovar ou rejeitar os pedidos da sua equipa em «Aprovações» |
 | Técnico | As minhas chaves | Em «Entregas», assumir os pedidos aprovados e entregar a chave ou marcar o programa como instalado. Também aprova em substituição de um responsável |
 | Administrador | Administração | Tudo o que o técnico faz, e ainda consultar utilizadores, software, chaves e registos de atividade, revogar chaves e criar chaves novas para testar |

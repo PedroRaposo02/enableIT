@@ -35,37 +35,53 @@
   color: #fff !important;
 }
 
-/* A etiqueta grande do painel: a mesma forma das etiquetas das chaves. */
-.entrar-etiqueta {
+/* O caminho de um pedido: 3 passos ligados por uma linha de latão, como uma rota. */
+.entrar-caminho {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--e2);
-  width: min(360px, 100%);
-  margin-top: var(--e6);
-  padding: var(--e4) var(--e6) var(--e4) 60px;
-  background: var(--latao-claro);
-  color: var(--tinta);
-  border-left: 8px solid var(--latao);
-  border-radius: var(--raio) 22px 22px var(--raio);
-  transform: rotate(-4deg);
-  transform-origin: 28px 30px;
+  gap: var(--e6);
+  max-width: 44ch;
+  margin: var(--e6) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.entrar-etiqueta::before {
+/* A linha que liga os círculos dos passos. */
+.entrar-caminho::before {
   content: '';
   position: absolute;
-  left: 20px;
-  top: 22px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--tinta);
-  box-shadow: 0 0 0 3px var(--latao);
+  left: 17px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  background: var(--latao);
 }
 
-.entrar-etiqueta span:first-child {
-  font-weight: 600;
+.entrar-caminho li {
+  position: relative;
+  display: flex;
+  gap: var(--e4);
+  align-items: flex-start;
+  color: #c9d3e3;
+}
+
+.entrar-caminho strong {
+  display: block;
+  color: #fff;
+}
+
+.entrar-passo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tinta);
+  border: 2px solid var(--latao);
+  color: #fff;
+  font-weight: 700;
 }
 
 .entrar-formulario {
@@ -102,7 +118,7 @@
     padding: var(--e8) var(--e6);
   }
 
-  .entrar-etiqueta {
+  .entrar-caminho {
     display: none;
   }
 }

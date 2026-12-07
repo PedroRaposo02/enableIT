@@ -1,4 +1,5 @@
 // Cabeçalho fixo (camada de apresentação): marca, menu, quem tem a sessão e «Sair».
+import { useState } from 'react'
 import { NavLink } from 'react-router'
 import { sair, type Utilizador } from '../api.ts'
 import './Cabecalho.css'
@@ -37,7 +38,10 @@ type Props = {
  * @param aoSair - chamado depois de a sessão ser fechada.
  */
 function Cabecalho({ utilizador, aoSair }: Props) {
+  const [aSair, setASair] = useState(false)
+
   async function carregarEmSair() {
+    setASair(true) // o botão mostra logo «A sair…», para se ver que o clique foi aceite
     // Mesmo que o pedido falhe, o utilizador sai do ecrã.
     await sair().catch(() => {})
     aoSair()
@@ -62,8 +66,8 @@ function Cabecalho({ utilizador, aoSair }: Props) {
           <strong>{utilizador.nome}</strong>
           <span>{utilizador.perfil}</span>
         </span>
-        <button type="button" className="cabecalho-sair" onClick={carregarEmSair}>
-          Sair
+        <button type="button" className="cabecalho-sair" onClick={carregarEmSair} disabled={aSair}>
+          {aSair ? 'A sair…' : 'Sair'}
         </button>
       </div>
     </header>

@@ -19,7 +19,9 @@ Decidimos seguir o enunciado do DEVPROJ à risca e aproveitar do CVDA tudo o que
 
 ## Como funciona, visto pelo utilizador
 
-**A Ana, colaboradora da Contabilidade**, entra com `ana.silva@empresa.pt` e vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escolhe o Visual Studio, escreve para que precisa e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui. Não lhe diz nada sobre se há chaves livres: isso não é com ela.
+Antes de entrar, o ecrã de entrada («Gestão de Pedidos de Software») mostra em 3 passos o que acontece a um pedido: pede-se o programa, o responsável aprova e o Suporte IT entrega.
+
+**A Ana, colaboradora da Contabilidade**, entra com `ana.silva@empresa.pt` e vê logo «As minhas chaves»: já tem a do Power BI e a do Acrobat. Vai a «Pedir chave», escolhe o Visual Studio, escreve para que precisa e carrega no botão. O ecrã diz-lhe que o pedido ficou à espera da aprovação do Rui. Em «As minhas chaves», o histórico do pedido começa com a linha «Pedido feito por Ana Silva», e cada passo seguinte acrescenta uma linha. Não lhe diz nada sobre se há chaves livres: isso não é com ela.
 
 **O Rui, responsável da equipa**, abre «Aprovações», vê o pedido da Ana com a justificação e aprova. O pedido segue para o Suporte IT. O Rui nunca vê chaves nem códigos.
 
@@ -101,7 +103,7 @@ Temos testes que fazem vários pedidos e várias aprovações em simultâneo par
 
 ### O aspeto dos ecrãs
 
-Quisemos que a aplicação se parecesse com aquilo de que trata: um armário de chaves. A estrutura é azul-tinta e sóbria, e o latão aparece só num sítio, nas **etiquetas das chaves**. Cada chave ativa é uma etiqueta com um furo, o nome do programa e o código, escondido até carregar em «Mostrar». Quando uma chave é entregue, a etiqueta aparece com um pequeno balanço. É a única animação da aplicação, e desliga-se para quem pede menos movimento nas definições do computador.
+Quisemos que a aplicação se parecesse com aquilo de que trata: um armário de chaves. A estrutura é azul-tinta e sóbria, e o latão aparece quase só nas **etiquetas das chaves**. A exceção é o ecrã de entrada, onde uma linha de latão liga os 3 passos de um pedido (pedir, aprovar, entregar), para quem chega perceber logo como funciona. Cada chave ativa é uma etiqueta com um furo, o nome do programa e o código, escondido até carregar em «Mostrar». Quando uma chave é entregue, a etiqueta aparece com um pequeno balanço. É a única animação da aplicação, e desliga-se para quem pede menos movimento nas definições do computador.
 
 Algumas escolhas:
 

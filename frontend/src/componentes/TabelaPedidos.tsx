@@ -26,16 +26,29 @@ export function formatarData(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-PT')
 }
 
-/** O histórico de um pedido: cada alteração, da mais antiga para a mais recente. */
+/**
+ * O histórico de um pedido: cada alteração, da mais antiga para a mais recente.
+ * A primeira linha é sempre o pedido feito, com o estado em que ficou: pode nascer «Pendente de aprovação»,
+ * logo «Aprovado» (sem responsável, ou pedido de um técnico) ou «Rejeitado» (quando uma regra o recusa).
+ */
 function Historico({ linhas }: { linhas: LinhaHistorico[] }) {
   return (
     <ol className="historico">
-      {linhas.map((linha) => (
+      {linhas.map((linha, posicao) => (
         <li key={linha.timestamp}>
           <span className="historico-quando">{new Date(linha.timestamp).toLocaleString('pt-PT')}</span>
-          <span>
-            <strong>{linha.estado}</strong> por {linha.autor}
-          </span>
+          {posicao === 0 ? (
+            <>
+              <span>
+                <strong>Pedido feito</strong> por {linha.autor}
+              </span>
+              <span className="historico-comentario">Ficou: {linha.estado}</span>
+            </>
+          ) : (
+            <span>
+              <strong>{linha.estado}</strong> por {linha.autor}
+            </span>
+          )}
           {linha.motivo && <span className="historico-comentario">Motivo: {linha.motivo}</span>}
           {linha.comentario && <span className="historico-comentario">«{linha.comentario}»</span>}
         </li>

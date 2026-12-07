@@ -39,13 +39,32 @@ function Entrar({ aoEntrar }: { aoEntrar: (utilizador: Utilizador) => void }) {
           <IconeChave />
           enableIT
         </p>
-        <h1>As chaves de software da empresa, num só sítio.</h1>
-        <p>Peça a chave de que precisa. Quando o seu responsável aprovar, o código fica à sua espera aqui.</p>
-        {/* Etiqueta decorativa, a mesma forma das chaves verdadeiras depois de entrar. */}
-        <div className="entrar-etiqueta" aria-hidden="true">
-          <span>Power BI Pro</span>
-          <span className="codigo">•••••-•••••-•••••-•••••</span>
-        </div>
+        <h1>Gestão de Pedidos de Software</h1>
+        <p>Faça aqui o seu pedido de software. Acompanhe-o até receber a chave ou ter o programa instalado.</p>
+        {/* O caminho de um pedido, em 3 passos: é uma sequência, por isso vai numa lista numerada. */}
+        <ol className="entrar-caminho" aria-label="Como funciona um pedido">
+          <li>
+            <span className="entrar-passo">1</span>
+            <span>
+              <strong>Peça o programa</strong>
+              Escolha-o na lista e diga para que precisa.
+            </span>
+          </li>
+          <li>
+            <span className="entrar-passo">2</span>
+            <span>
+              <strong>O seu responsável aprova</strong>
+              O pedido segue para quem tem a sua equipa a cargo.
+            </span>
+          </li>
+          <li>
+            <span className="entrar-passo">3</span>
+            <span>
+              <strong>O Suporte IT entrega</strong>
+              Recebe a chave aqui, ou o programa fica instalado.
+            </span>
+          </li>
+        </ol>
       </section>
 
       <form className="entrar-formulario" onSubmit={submeter} noValidate>

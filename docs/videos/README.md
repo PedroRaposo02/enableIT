@@ -23,8 +23,7 @@ Os vídeos seguem a ordem do guião de demonstração, porque cada um parte do q
 | [13-limite-de-pedidos.mp4](13-limite-de-pedidos.mp4) | A Carla faz 3 pedidos; o quarto é recusado até algum terminar | RNG06 |
 | [14-instalacao.mp4](14-instalacao.mp4) | O Bruno pede o Notepad++ (sem chave); o Rui aprova e o técnico marca-o como instalado | RNG09 |
 | [15-hierarquia.mp4](15-hierarquia.mp4) | O pedido do Rui vai para a Helena; o pedido da Helena, no topo, vai logo para o Suporte IT | RNG01, RNG02 |
-| [16-permissoes.mp4](16-permissoes.mp4) | A Marta sai das «Entregas» e a Ana, ao entrar, vai para «As minhas chaves»; pelo endereço da administração vê «Sem permissão» | UC01, RNF02 |
-| [17-criar-chave.mp4](17-criar-chave.mp4) | A Marta cria uma chave do SAP GUI para testar: o código vem gerado e o número (L0100) é automático | UC10 |
+| [16-permissoes.mp4](16-permissoes.mp4) | A Marta sai das «Entregas» e a Ana, ao entrar, vai para «As minhas chaves»; ao escrever o endereço da administração (que aparece no ecrã) vê «Sem permissão» | UC01, RNF02 |
 
 ## Gravar outra vez
 

@@ -78,3 +78,18 @@ test.each(['/entregas', '/aprovacoes', '/admin/utilizadores'])('um colaborador q
   expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Ir para a página inicial' }).getAttribute('href')).toBe('/chaves')
 })
+
+test('«Sair» mostra logo «A sair…» e volta ao ecrã Entrar quando o servidor responde', async () => {
+  let responder: () => void = () => {}
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/auth/eu')) return new Response(JSON.stringify(ANA))
+    if (url.endsWith('/auth/logout')) return new Promise<Response>((r) => { responder = () => r(new Response(JSON.stringify({ mensagem: 'ok' }))) })
+    return new Response(JSON.stringify([]))
+  }))
+  window.history.pushState(null, '', '/chaves')
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Sair' }))
+  expect((screen.getByRole('button', { name: 'A sair…' }) as HTMLButtonElement).disabled).toBe(true)
+  responder()
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy()
+})

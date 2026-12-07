@@ -79,6 +79,13 @@
   background: rgb(255 255 255 / 0.1);
 }
 
+/* «A sair…»: continua no estilo do cabeçalho, só mais apagado. */
+.cabecalho-sair:disabled {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.2);
+  color: rgb(255 255 255 / 0.7);
+}
+
 /* Ecrãs pequenos: o menu passa para uma linha própria e rola na horizontal. */
 @media (max-width: 720px) {
   .cabecalho {
