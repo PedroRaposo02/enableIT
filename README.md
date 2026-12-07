@@ -190,6 +190,10 @@ Só o contentor do frontend (`enableit-frontend`, porta 80) fica ligado à rede 
 - [Modelo de dados](docs/modelo-dados.md): as tabelas e o diagrama
 - [Testes](docs/testes.md): como testamos e o que correu mal pelo caminho
 - [Vídeos](docs/videos/README.md): um vídeo curto de cada funcionalidade
+- [Decisões](docs/decisoes.md): cada decisão com impacto, as alternativas e o porquê
+- [Registo do uso de IA](docs/registo-ia.md): onde usámos IA e quem decidiu o quê
+- [Backlog](docs/backlog.md): as tarefas, os responsáveis e o estado
+- [Contexto](docs/contexto.md): os requisitos, as regras, os casos de uso e o modelo de dados de partida
 
 ## Licença
 
