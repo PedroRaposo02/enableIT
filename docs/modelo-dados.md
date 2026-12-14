@@ -4,7 +4,7 @@ Modelo em estrela que desenhámos na PL04 (CVDA), com poucos acrescentos para o 
 
 ## Ideia principal
 
-- **`fact_pedido`: 1 linha = 1 alteração de um pedido.** Sempre que um pedido é criado ou muda, entra uma linha nova. O `id_pedido` repete-se em todas as linhas do mesmo pedido. Nunca se faz `UPDATE` nem `DELETE` nesta tabela (RNF03).
+- **`fact_pedido`: 1 linha = 1 alteração de um pedido.** Sempre que um pedido é criado ou muda, entra uma linha nova. O `id_pedido` repete-se em todas as linhas do mesmo pedido. Nunca se faz `UPDATE`, `DELETE` nem `TRUNCATE` nesta tabela (RNF03).
 - **Estado atual** de um pedido = a sua linha mais recente (maior `timestamp`; em empate, maior `id_registo`). É o que mostra a vista `v_pedido_atual`.
 - **Licença em uso** = a linha mais recente de algum pedido tem essa licença e o estado `Concluído`. Não se guarda: calcula-se. Uma licença revogada fica com o estado `Revogada` na `dim_licenca` (é uma dimensão, por isso aqui pode atualizar-se) e nunca volta a ser entregue.
 - **O fluxo de um pedido**: `Pendente de aprovação` → `Aprovado` → `Em execução` → `Concluído` (ou `Rejeitado` em qualquer passo, e `Revogado` depois de concluído). Cada passo é uma linha nova.
@@ -34,11 +34,11 @@ erDiagram
         varchar versao
         boolean requer_licenca
         boolean disponivel
-        boolean requer_aprovacao "★ só para a fase opcional A"
+        boolean requer_aprovacao "★ previsto, não é usado"
     }
 
     dim_licenca {
-        varchar id_licenca PK "ex.: L0042"
+        varchar id_licenca PK "ex.: L0042; as novas vêm da seq_id_licenca"
         varchar id_software FK
         varchar codigo UK "a chave"
         varchar estado "Ativa, Expirada ou Revogada"
@@ -63,14 +63,14 @@ erDiagram
         bigserial id_registo PK
         integer id_pedido "repete-se em todas as linhas do pedido"
         timestamptz timestamp
-        date data FK "★ parte da data do timestamp"
+        date data FK "★ o dia do timestamp (hora de Lisboa)"
         varchar id_colaborador FK "dono do pedido"
         varchar id_responsavel FK
         varchar id_tecnico FK "técnico que assumiu e entregou"
         varchar id_software FK
         varchar id_licenca FK "chave entregue (fica na linha da revogação)"
         varchar id_motivo_recusa FK
-        varchar id_autor FK "★ quem fez esta alteração (quem pede, aprova ou revoga)"
+        varchar id_autor FK "★ quem fez esta alteração"
         varchar tipo "Instalação ou Ativação"
         text comentario
         varchar urgencia
@@ -96,10 +96,20 @@ erDiagram
 - Índices em `(id_pedido, timestamp DESC)`, `id_colaborador` e `id_licenca`.
 - Sequência `seq_id_pedido` para os pedidos novos, a começar em 1100.
 - Sequência `seq_id_licenca` para as chaves criadas na administração: o `id_licenca` por omissão é `L` seguido do número com 4 algarismos, a começar em L0100. As chaves dos dados de teste têm o id escrito à mão.
-- `CHECK` nos valores permitidos (perfil, estado da licença, tipo, urgência, prioridade, estado do pedido) e no email em minúsculas.
-- Por omissão, `timestamp` = agora e `data` = hoje, para as duas colunas baterem sempre certo.
-- **RNF03 na própria base de dados:** o trigger `trg_fact_pedido_so_insert` dá erro em qualquer `UPDATE` ou `DELETE` na `fact_pedido`.
+- `CHECK` nos valores permitidos (perfil, estado da licença, tipo, urgência, prioridade, estado do pedido), no email em minúsculas e no responsável (ninguém é o seu próprio responsável).
+- `data` é sempre o dia do `timestamp` na hora de Lisboa: por omissão as duas vêm do mesmo `now()`, e um `CHECK` recusa qualquer linha em que não batam certo.
+- **RNF03 na própria base de dados:** o trigger `trg_fact_pedido_so_insert` dá erro em qualquer `UPDATE` ou `DELETE` na `fact_pedido`, e o `trg_fact_pedido_sem_truncate` em qualquer `TRUNCATE`.
 - Vista **`v_pedido_atual`**: a linha mais recente de cada pedido (`SELECT DISTINCT ON (id_pedido) ... ORDER BY id_pedido, timestamp DESC, id_registo DESC`). As regras e os ecrãs leem desta vista.
+
+## Estados de uma chave
+
+| Estado | Guardado ou calculado | Significa |
+|---|---|---|
+| Ativa | Guardado (`dim_licenca.estado`) | A licença é válida e pode ser usada |
+| Expirada | Guardado, ou calculado pela data de validade | Já passou a validade: nunca é entregue |
+| Revogada | Guardado | Foi revogada por um administrador: nunca volta a ser entregue |
+| Em uso | Calculado | Está num pedido cujo estado atual é «Concluído» |
+| Livre | Calculado | Ativa, dentro da validade e sem pedido «Concluído» |
 
 ## Rótulos nos ecrãs
 
@@ -121,6 +131,12 @@ erDiagram
 | Estado `Revogado` | O enunciado pede a revogação de chaves. |
 | Coluna `fact_pedido.data` | Na PL04 o `timestamp` ligava à `dim_data` «pela parte da data». Numa base de dados real, a chave estrangeira precisa de uma coluna do tipo `DATE`. |
 | `dim_utilizador.palavra_passe_hash` | Para o login. Guarda-se só o hash bcrypt, nunca a palavra-passe. |
-| `dim_software.requer_aprovacao` | Diz que programas precisam da aprovação do responsável. Nos dados de teste, é todo o software com licença. |
+| `dim_software.requer_aprovacao` | Previsto para dizer que programas precisam da aprovação do responsável. Não é usado: o grupo decidiu que todos os pedidos seguem a hierarquia. Fica no modelo para uma evolução futura. |
 | Recusas gravadas na `fact_pedido` | Na PL03 um pedido inválido não ficava registado. Agora fica, com o motivo, para o administrador ver as tentativas recusadas. |
 | Motivos da categoria «Revogação» | A revogação reaproveita a `dim_motivo_recusa` em vez de criar uma tabela nova. |
+| Perfil `Responsável` e estado de chave `Revogada` | Para o menu «Aprovações» e para a chave revogada nunca voltar a ser entregue. |
+| Sequência `seq_id_licenca` | Para o número das chaves criadas na administração ser dado pela base de dados, sem repetições. |
+
+## Porquê um modelo em estrela
+
+É um modelo mais habitual em análise de dados do que numa aplicação. Mantivemo-lo porque é o que o grupo aprovou na PL04 (o trabalho continua o do CVDA), porque guardar uma linha por alteração dá o histórico completo de cada pedido sem esforço (RNF03), e porque as dimensões são tabelas pequenas e fáceis de explicar. O estado atual de cada pedido lê-se da vista `v_pedido_atual`.

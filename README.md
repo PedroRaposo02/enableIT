@@ -2,7 +2,7 @@
 
 O enableIT é a **Gestão de Pedidos de Software** de uma empresa: uma pequena aplicação interna para pedir programas e gerir as chaves de licenças.
 
-Um colaborador entra com o email da empresa e pede o programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, a seguir, um técnico do Suporte IT entrega a chave (ou instala o programa, se não precisar de chave). O administrador vê quem tem que chaves, consulta tudo o que aconteceu e revoga uma chave quando é preciso.
+Um colaborador entra com o email da empresa e pede o programa de que precisa. O pedido segue a hierarquia: o responsável dele aprova e, a seguir, um técnico do Suporte IT entrega a chave. Se o programa não precisar de chave, o técnico instala-o e marca o pedido como instalado: a aplicação não instala nada, só regista o que foi feito. O administrador vê quem tem que chaves, consulta tudo o que aconteceu e revoga uma chave quando é preciso.
 
 É o projeto do Grupo 2 da Academia Natixis, no módulo DEVPROJ SUP, e continua o trabalho que fizemos no CVDA. Somos a Inês Rodrigues, a Inês Silva, o João Costa e o Pedro Raposo.
 
@@ -48,6 +48,17 @@ docker compose -f compose.yaml -f compose.dev.yaml down -v
 docker compose -f compose.yaml -f compose.dev.yaml up --build
 ```
 
+### Reconstruir as imagens não é o mesmo que recriar a base de dados
+
+- **`up --build`** reconstrói as imagens com o código atual (backend, frontend e os scripts SQL). Mas, se o volume da base de dados já existir, **os scripts SQL não voltam a correr**: o PostgreSQL só os corre quando o volume está vazio. Os dados ficam como estavam.
+- **`down -v`** apaga o volume. No arranque seguinte, a base de dados é criada de novo, com o esquema e os dados de teste dos scripts.
+
+Por isso, depois de mudar `db/01_schema.sql` ou `db/02_seed.sql`, é preciso `down -v` e `up --build` para ver a mudança. Isto apaga tudo o que foi feito na aplicação.
+
+### Configuração
+
+O `.env` tem os segredos e algumas regras configuráveis, como o domínio do email da empresa (`EMPRESA_DOMINIO`, por omissão `empresa.pt`) e o limite de pedidos em curso por pessoa (`MAX_PEDIDOS_EM_CURSO`, por omissão 3).
+
 ## O que esperar
 
 Entre com um dos utilizadores de teste (lista mais abaixo). Cada perfil vê coisas diferentes:
@@ -73,7 +84,7 @@ As regras que vai encontrar:
 - **Só entra quem tem email da empresa** (`@empresa.pt`). Um `@gmail.com` é recusado.
 - **Nada repetido:** o que já tem, ou já pediu e está em curso, aparece bloqueado em «Pedir chave», com a razão.
 - **No máximo 3 pedidos em curso** por pessoa. O número de chaves ativas não tem limite.
-- **Quem pede e quem aprova não sabem quantas chaves há.** Só o técnico vê as chaves livres. Sem nenhuma, «Entregar chave» fica desativado e ele espera ou rejeita o pedido.
+- **Quem pede e quem aprova não sabem quantas chaves há.** Só os técnicos e os administradores veem as chaves livres. Sem nenhuma, «Entregar chave» fica desativado e ele espera ou rejeita o pedido.
 - **Ninguém trata dos seus próprios pedidos**, nem os técnicos nem os administradores.
 - **Uma chave revogada fica «Revogada»** e nunca volta a ser entregue.
 - **Cada perfil só vê o que lhe cabe.** Se abrir o endereço de uma página que não é para o seu perfil, vê «Sem permissão». A API também recusa (403).
@@ -83,7 +94,9 @@ Para uma demonstração completa, siga o [guião de demonstração](docs/sobre-o
 
 ## Dados disponíveis
 
-Os dados são fictícios e são criados automaticamente no primeiro arranque (`db/02_seed.sql`). Todos os utilizadores têm a palavra-passe **`Demo1234!`**.
+Os dados são fictícios e são criados automaticamente no primeiro arranque (`db/02_seed.sql`). Os nomes dos programas são reais, mas as chaves são inventadas e o licenciamento está simplificado. Todos os utilizadores têm a palavra-passe **`Demo1234!`**.
+
+> **Só para testes e demonstrações.** A palavra-passe das contas de teste é pública, por isso a aplicação só pode estar numa rede privada. Um uso real precisaria de utilizadores e palavras-passe próprios, sem estes dados.
 
 ### Utilizadores
 
@@ -189,7 +202,9 @@ Só o contentor do frontend (`enableit-frontend`, porta 80) fica ligado à rede 
 - [Sobre o projeto](docs/sobre-o-projeto.md): o problema, o que a aplicação faz, as regras e as decisões que tomámos
 - [Modelo de dados](docs/modelo-dados.md): as tabelas e o diagrama
 - [Testes](docs/testes.md): como testamos e o que correu mal pelo caminho
+- [Manual de utilização](docs/manual-utilizacao.md): o que cada perfil pode fazer, passo a passo
 - [Vídeos](docs/videos/README.md): um vídeo curto de cada funcionalidade
+- [Apresentação](docs/apresentacao/README.md): a estrutura da apresentação final e o guião da demonstração
 - [Decisões](docs/decisoes.md): cada decisão com impacto, as alternativas e o porquê
 - [Registo do uso de IA](docs/registo-ia.md): onde usámos IA e quem decidiu o quê
 - [Backlog](docs/backlog.md): as tarefas, os responsáveis e o estado

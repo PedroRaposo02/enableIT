@@ -41,7 +41,7 @@ def motivos(utilizador: dict = Depends(seguranca.utilizador_atual)) -> list[dict
     ),
 )
 def aprovar(id_pedido: int, utilizador: dict = Depends(seguranca.utilizador_atual)) -> dict:
-    """Aprova o pedido e entrega a chave ao colaborador."""
+    """Aprova o pedido: fica «Aprovado» e segue para os técnicos, que entregam a chave."""
     return servicos.aprovar_pedido(id_pedido, utilizador)
 
 

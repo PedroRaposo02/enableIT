@@ -1,6 +1,12 @@
 """Testes da administração via API (UC08, UC09, UC10, UC11, RNG08, RNF02)."""
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+
 import pytest
+
+from app import repositorio, servicos
+from app.regras import RegraVioladaErro
 
 from tests.test_api_pedidos import sessao_de
 
@@ -226,3 +232,40 @@ def test_uc10_criar_chave_valida_os_campos(bd_teste):
 def test_rnf02_so_o_administrador_cria_chaves(bd_teste):
     assert criar_chave(sessao_de("pedro.santos@empresa.pt")).status_code == 403
     assert criar_chave(sessao_de("ana.silva@empresa.pt")).status_code == 403
+
+
+# --- Revogação e criação de chaves: transações e concorrência ---
+
+MARTA = {"id_utilizador": "U040", "perfil": "Administrador"}
+
+
+def test_rng08_revogacao_e_tudo_ou_nada(bd_teste, consultar, monkeypatch):
+    # Se marcar a chave como «Revogada» falhar, a linha «Revogado» também não fica gravada.
+    def falhar(*_):
+        raise RuntimeError("falha simulada")
+
+    monkeypatch.setattr(repositorio, "marcar_licenca_revogada", falhar)
+    with pytest.raises(RuntimeError):
+        servicos.revogar_chave(1027, MARTA, "M11", None)
+    assert consultar("SELECT estado FROM v_pedido_atual WHERE id_pedido = 1027") == [("Concluído",)]
+    assert consultar("SELECT estado FROM dim_licenca WHERE id_licenca = 'L0020'") == [("Ativa",)]
+
+
+def test_rng08_duas_revogacoes_ao_mesmo_tempo_so_uma_passa(bd_teste):
+    def revogar_agora(_):
+        try:
+            return servicos.revogar_chave(1027, MARTA, "M11", None)["estado"]
+        except RegraVioladaErro as erro:
+            return erro.codigo_regra
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert sorted(executor.map(revogar_agora, range(2))) == ["RNG08", "Revogado"]
+
+
+def test_uc10_chaves_criadas_ao_mesmo_tempo_tem_ids_diferentes(bd_teste):
+    def criar(numero):
+        return servicos.criar_licenca("SW001", f"TESTE-{numero:05d}-AAAAA-BBBBB", date(2027, 12, 31))["id_licenca"]
+
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        ids = list(executor.map(criar, range(6)))
+    assert sorted(ids) == ["L0100", "L0101", "L0102", "L0103", "L0104", "L0105"]

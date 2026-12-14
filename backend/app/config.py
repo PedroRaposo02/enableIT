@@ -40,5 +40,6 @@ COOKIE_SECURE = ler_variavel("COOKIE_SECURE", "false").lower() == "true"
 # RNG07: domínio do email da empresa.
 EMPRESA_DOMINIO = ler_variavel("EMPRESA_DOMINIO", "empresa.pt")
 
-# RNG06: limite de pedidos à espera de aprovação por colaborador (as chaves ativas não têm limite).
-MAX_PEDIDOS_PENDENTES = int(ler_variavel("MAX_PEDIDOS_PENDENTES", "3"))
+# RNG06: limite de pedidos em curso por colaborador (Pendente, Aprovado ou Em execução).
+# As chaves ativas não têm limite.
+MAX_PEDIDOS_EM_CURSO = int(ler_variavel("MAX_PEDIDOS_EM_CURSO", "3"))

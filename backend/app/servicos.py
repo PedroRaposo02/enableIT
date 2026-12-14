@@ -52,7 +52,7 @@ def aplicar_regras_do_pedido(ligacao, id_colaborador: str, software: dict) -> No
     em_aberto = repositorio.listar_pedidos_em_aberto(ligacao, id_colaborador)
     regras.verificar_sem_pedido_em_aberto_do_software([p["id_software"] for p in em_aberto], software["id_software"])  # RNG04
     em_curso = sum(1 for p in em_aberto if p["estado"] in regras.EM_CURSO)
-    regras.verificar_limite_pedidos_em_curso(em_curso, config.MAX_PEDIDOS_PENDENTES)  # RNG06
+    regras.verificar_limite_pedidos_em_curso(em_curso, config.MAX_PEDIDOS_EM_CURSO)  # RNG06
 
 
 def pedir_chave(id_colaborador: str, id_software: str, justificacao: str) -> dict:

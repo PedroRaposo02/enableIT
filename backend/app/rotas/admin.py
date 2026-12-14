@@ -33,7 +33,7 @@ def ficha_utilizador(id_utilizador: str, admin: dict = Depends(seguranca.so_admi
 @router.get(
     "/software",
     summary="Software com totais",
-    description="UC10. Todo o software (também o indisponível), com o total de chaves, as livres, as em uso e as expiradas.",
+    description="UC10. Todo o software (também o indisponível), com o total de chaves, as livres, as em uso, as expiradas e as revogadas.",
 )
 def software(admin: dict = Depends(seguranca.so_admin)) -> list[dict]:
     """Lista o software com os totais de chaves."""

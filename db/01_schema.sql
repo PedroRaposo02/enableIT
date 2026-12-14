@@ -14,7 +14,9 @@ CREATE TABLE dim_utilizador (
     departamento        VARCHAR(80)  NOT NULL,
     -- Responsável = quem tem pessoas a cargo (aprova os pedidos delas).
     perfil              VARCHAR(20)  NOT NULL CHECK (perfil IN ('Colaborador', 'Responsável', 'Técnico', 'Administrador')),
-    id_responsavel      VARCHAR(10)  REFERENCES dim_utilizador (id_utilizador),
+    -- Ninguém é o seu próprio responsável (senão aprovava os seus pedidos, RNG02).
+    id_responsavel      VARCHAR(10)  REFERENCES dim_utilizador (id_utilizador)
+                                     CHECK (id_responsavel <> id_utilizador),
     palavra_passe_hash  VARCHAR(100) NOT NULL  -- ★ M4
 );
 
@@ -121,8 +123,10 @@ CREATE TABLE fact_pedido (
     id_registo        BIGSERIAL    PRIMARY KEY,
     id_pedido         INTEGER      NOT NULL,
     timestamp         TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    -- ★ M3: parte da data do timestamp. Por omissão é o dia atual, tal como o timestamp é o momento atual.
-    data              DATE         NOT NULL DEFAULT CURRENT_DATE REFERENCES dim_data (data),
+    -- ★ M3: o dia do timestamp, na hora de Lisboa. Por omissão é calculado do mesmo now() do timestamp,
+    -- e o CHECK no fim da tabela garante que os dois batem sempre certo, mesmo quando se escrevem à mão.
+    data              DATE         NOT NULL DEFAULT ((now() AT TIME ZONE 'Europe/Lisbon')::date)
+                                   REFERENCES dim_data (data),
     id_colaborador    VARCHAR(10)  NOT NULL REFERENCES dim_utilizador (id_utilizador),
     id_responsavel    VARCHAR(10)  REFERENCES dim_utilizador (id_utilizador),
     id_tecnico        VARCHAR(10)  REFERENCES dim_utilizador (id_utilizador),
@@ -138,14 +142,15 @@ CREATE TABLE fact_pedido (
                           'Pendente de aprovação', 'Aprovado', 'Rejeitado',
                           'Em execução', 'Concluído', 'Revogado'  -- ★ M2: Revogado
                       )),
-    UNIQUE (id_pedido, timestamp)
+    UNIQUE (id_pedido, timestamp),
+    CHECK (data = (timestamp AT TIME ZONE 'Europe/Lisbon')::date)
 );
 
 COMMENT ON TABLE fact_pedido IS 'Tabela de factos: 1 linha = 1 alteração de um pedido. Só recebe INSERT (RNF03). O estado atual está na vista v_pedido_atual.';
 COMMENT ON COLUMN fact_pedido.id_registo IS 'Identificador de cada linha.';
 COMMENT ON COLUMN fact_pedido.id_pedido IS 'Número do pedido; repete-se em todas as linhas do pedido. Pedidos novos usam seq_id_pedido.';
 COMMENT ON COLUMN fact_pedido.timestamp IS 'Data e hora exata da alteração.';
-COMMENT ON COLUMN fact_pedido.data IS '★ Parte da data do timestamp; é a ligação à dim_data.';
+COMMENT ON COLUMN fact_pedido.data IS '★ O dia do timestamp (hora de Lisboa); é a ligação à dim_data. Um CHECK garante que bate com o timestamp.';
 COMMENT ON COLUMN fact_pedido.id_colaborador IS 'Dono do pedido.';
 COMMENT ON COLUMN fact_pedido.id_responsavel IS 'Responsável do colaborador na altura do pedido.';
 COMMENT ON COLUMN fact_pedido.id_tecnico IS 'Técnico que assumiu o pedido e entregou a chave (ou instalou o software).';
@@ -165,8 +170,8 @@ CREATE INDEX idx_fact_pedido_pedido_timestamp ON fact_pedido (id_pedido, timesta
 CREATE INDEX idx_fact_pedido_colaborador ON fact_pedido (id_colaborador);
 CREATE INDEX idx_fact_pedido_licenca ON fact_pedido (id_licenca);
 
--- RNF03: a fact_pedido só recebe INSERT. A própria base de dados recusa UPDATE e DELETE,
--- para o histórico nunca poder ser alterado, mesmo por engano no código.
+-- RNF03: a fact_pedido só recebe INSERT. A própria base de dados recusa UPDATE, DELETE e TRUNCATE,
+-- para o histórico nunca poder ser alterado nem apagado, mesmo por engano no código.
 CREATE FUNCTION recusar_alteracao_fact_pedido() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -174,11 +179,16 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION recusar_alteracao_fact_pedido() IS 'RNF03: dá erro em qualquer UPDATE ou DELETE na fact_pedido.';
+COMMENT ON FUNCTION recusar_alteracao_fact_pedido() IS 'RNF03: dá erro em qualquer UPDATE, DELETE ou TRUNCATE na fact_pedido.';
 
 CREATE TRIGGER trg_fact_pedido_so_insert
     BEFORE UPDATE OR DELETE ON fact_pedido
     FOR EACH ROW EXECUTE FUNCTION recusar_alteracao_fact_pedido();
+
+-- O TRUNCATE apaga a tabela toda sem passar pelo DELETE, por isso tem um trigger próprio (por instrução).
+CREATE TRIGGER trg_fact_pedido_sem_truncate
+    BEFORE TRUNCATE ON fact_pedido
+    FOR EACH STATEMENT EXECUTE FUNCTION recusar_alteracao_fact_pedido();
 
 -- ============================================================
 -- v_pedido_atual: o estado atual de cada pedido

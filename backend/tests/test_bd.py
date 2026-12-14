@@ -6,6 +6,8 @@ Estes testes escrevem SQL diretamente porque testam a própria base de dados;
 o código da aplicação continua a ter SQL só no repositorio.py.
 """
 
+from zoneinfo import ZoneInfo
+
 import psycopg
 import pytest
 from psycopg import sql
@@ -173,7 +175,7 @@ def test_linha_nova_tem_data_e_timestamp_por_omissao_e_o_mesmo_dia(bd_teste):
         "VALUES (nextval('seq_id_pedido'), 'U001', 'SW001', 'U001', 'Ativação', 'Rejeitado') "
         "RETURNING timestamp, data"
     ).fetchall()
-    assert timestamp.date() == data
+    assert timestamp.astimezone(ZoneInfo("Europe/Lisbon")).date() == data  # o dia em Lisboa
 
 
 def test_sequencia_de_pedidos_comeca_em_1100(consultar):
@@ -192,3 +194,43 @@ def test_rnf03_update_na_fact_pedido_e_recusado(bd_teste):
 def test_rnf03_delete_na_fact_pedido_e_recusado(bd_teste):
     with pytest.raises(psycopg.errors.RaiseException):
         bd_teste.execute("DELETE FROM fact_pedido WHERE id_pedido = 1030")
+
+
+def test_rnf03_truncate_na_fact_pedido_e_recusado(bd_teste):
+    # TRUNCATE apaga tudo de uma vez sem passar pelo DELETE: também tem de ser recusado.
+    with pytest.raises(psycopg.errors.RaiseException):
+        bd_teste.execute("TRUNCATE fact_pedido")
+
+
+# --- Coerência dos dados ---
+
+
+def test_data_tem_de_ser_o_dia_do_timestamp(bd_teste):
+    # A coluna data é a ligação à dim_data: tem de ser o dia do timestamp (hora de Lisboa).
+    with pytest.raises(psycopg.errors.CheckViolation):
+        bd_teste.execute(
+            "INSERT INTO fact_pedido (id_pedido, timestamp, data, id_colaborador, id_software, id_autor, tipo, estado) "
+            "VALUES (1, '2026-11-03 10:00:00+00', '2026-11-04', 'U001', 'SW001', 'U001', 'Ativação', 'Rejeitado')"
+        )
+
+
+def test_ninguem_e_o_seu_proprio_responsavel(bd_teste):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        bd_teste.execute("UPDATE dim_utilizador SET id_responsavel = 'U001' WHERE id_utilizador = 'U001'")
+
+
+def test_a_hierarquia_dos_dados_de_teste_nao_tem_ciclos(consultar):
+    # Sobe a hierarquia a partir de cada pessoa; se houvesse um ciclo, voltava-se à mesma pessoa.
+    ciclos = consultar(
+        """
+        WITH RECURSIVE acima (origem, atual, passos) AS (
+            SELECT id_utilizador, id_responsavel, 1 FROM dim_utilizador WHERE id_responsavel IS NOT NULL
+            UNION ALL
+            SELECT a.origem, u.id_responsavel, a.passos + 1
+            FROM acima a JOIN dim_utilizador u ON u.id_utilizador = a.atual
+            WHERE u.id_responsavel IS NOT NULL AND a.passos < 20
+        )
+        SELECT DISTINCT origem FROM acima WHERE atual = origem
+        """
+    )
+    assert ciclos == []
